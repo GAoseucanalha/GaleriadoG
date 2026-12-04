@@ -1,0 +1,4167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Galeria Virtual — Sala de Aula, Parque e Laboratório</title>
+    <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+    <script src="https://unpkg.com/aframe-environment-component/dist/aframe-environment-component.min.js"></script>
+
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      /* Dica de navegação no rodapé */
+      #hud-dica {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(20, 14, 16, 0.84);
+        color: #f5e6dc;
+        padding: 10px 18px;
+        border-radius: 999px;
+        font-size: 13px;
+        letter-spacing: 0.2px;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 170, 120, 0.24);
+        pointer-events: none;
+        z-index: 100;
+        white-space: nowrap;
+        max-width: 92vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* Aviso de inspeção do chaveiro de MDF */
+      #hud-inspecao {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(28, 20, 14, 0.9);
+        color: #fcecd9;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 13px;
+        letter-spacing: 0.2px;
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(217, 166, 115, 0.45);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        pointer-events: none;
+        z-index: 200;
+        display: none;
+        white-space: nowrap;
+      }
+
+      #hud-inspecao.ativo {
+        display: block;
+      }
+
+      /* Painel lateral direito para explicação das peças de MDF */
+      #mdf-overlay {
+        position: fixed;
+        top: 50%;
+        right: 24px;
+        transform: translateY(-50%) translateX(20px);
+        width: min(340px, 88vw);
+        background: rgba(28, 20, 14, 0.92);
+        color: #fcecd9;
+        padding: 24px 22px;
+        border-radius: 16px;
+        border: 1px solid rgba(217, 166, 115, 0.45);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(10px);
+        z-index: 300;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.22s ease;
+      }
+
+      #mdf-overlay.ativo {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(-50%) translateX(0);
+      }
+
+      .mdf-tag {
+        display: inline-block;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.3px;
+        color: #d9a673;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+
+      #mdf-overlay h3 {
+        margin: 0 0 12px;
+        font-size: 22px;
+        line-height: 1.25;
+        color: #fff6eb;
+      }
+
+      #mdf-overlay p {
+        margin: 0 0 20px;
+        font-size: 14px;
+        line-height: 1.65;
+        color: #e9d7c3;
+        white-space: pre-line;
+      }
+
+      .mdf-acoes {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .btn-mdf {
+        border: none;
+        border-radius: 8px;
+        padding: 9px 14px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .btn-mdf-virar {
+        background: rgba(217, 166, 115, 0.2);
+        color: #fcecd9;
+        border: 1px solid rgba(217, 166, 115, 0.45);
+      }
+
+      .btn-mdf-virar:hover {
+        background: rgba(217, 166, 115, 0.34);
+        transform: translateY(-1px);
+      }
+
+      .btn-mdf-fechar {
+        background: #c25b30;
+        color: #ffffff;
+      }
+
+      .btn-mdf-fechar:hover {
+        background: #a84c26;
+        transform: translateY(-1px);
+      }
+
+      /* Overlay (Modal) das Obras */
+      #obra-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(16, 11, 14, 0.84);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 9999;
+        animation: fadeIn 0.22s ease;
+      }
+
+      #obra-overlay.ativo {
+        display: flex;
+      }
+
+      .overlay-card {
+        background: #fff8f1;
+        color: #2c211b;
+        max-width: 820px;
+        width: 100%;
+        border-radius: 16px;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+        border: 1px solid rgba(180, 110, 65, 0.2);
+      }
+
+      @media (max-width: 720px) {
+        .overlay-card {
+          grid-template-columns: 1fr;
+          max-height: 90vh;
+          overflow-y: auto;
+        }
+      }
+
+      .overlay-img-wrap {
+        background: #efe2d4;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .overlay-img-wrap img {
+        width: 100%;
+        max-height: 440px;
+        object-fit: contain;
+        border-radius: 6px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2);
+      }
+
+      .overlay-info {
+        padding: 32px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .overlay-tag {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.3px;
+        color: #8f6b54;
+        margin-bottom: 8px;
+      }
+
+      .overlay-info h2 {
+        margin: 0 0 6px;
+        font-size: 26px;
+        line-height: 1.2;
+      }
+
+      .overlay-autor {
+        margin: 0 0 18px;
+        color: #c25b30;
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .overlay-desc {
+        margin: 0 0 24px;
+        font-size: 15px;
+        line-height: 1.6;
+        color: #4f3e34;
+      }
+
+      .btn-fechar {
+        align-self: flex-start;
+        background: #224a37;
+        color: #ffffff;
+        border: none;
+        padding: 10px 22px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+
+      .btn-fechar:hover {
+        background: #1a3a2b;
+        transform: translateY(-1px);
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+    </style>
+
+    <script>
+      // Catálogo das obras (3 na lousa da sala + 2 nos postes do parque)
+      const OBRAS = {
+        obra1: {
+          titulo: "Horizonte Geométrico",
+          autor: "Clara Vasconcelos, 2024",
+          tecnica: "Acrílica sobre tela • 120 × 90 cm",
+          descricao:
+            "Composição inspirada no neoplasticismo e na escola Bauhaus. O equilíbrio entre blocos de cores primárias e linhas ortogonais cria uma tensão rítmica que remete à arquitetura modernista.",
+          gerador: "bauhaus"
+        },
+        obra2: {
+          titulo: "Ecos do Cosmos",
+          autor: "Rafael Nogueira, 2025",
+          tecnica: "Arte generativa e pigmento mineral • 120 × 90 cm",
+          descricao:
+            "Uma exploração visual sobre gravidade, órbitas e silêncio espacial. Camadas translúcidas de índigo profundo contrastam com traços dourados que sugerem trajetórias celestes.",
+          gerador: "cosmos"
+        },
+        obra3: {
+          titulo: "Sinfonia Botânica",
+          autor: "Helena Duarte, 2023",
+          tecnica: "Técnica mista sobre linho • 120 × 90 cm",
+          descricao:
+            "Formas orgânicas em tons terrosos e verde-sálvia dialogam em um espaço minimalista, evocando a calma e a imperfeição natural das paisagens tropicais ao entardecer.",
+          gerador: "botanica"
+        },
+        obra4: {
+          titulo: "Obra do Parque I",
+          autor: "Artista a definir",
+          tecnica: "Exposição ao ar livre • Parque",
+          descricao:
+            "Obra exposta no parque. Preencha o campo imgUrl em OBRAS.obra4 com o link ou caminho da imagem que você deseja exibir aqui.",
+          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra4.jpg" ou URL completa):
+          imgUrl: "",
+          gerador: "parque1"
+        },
+        obra5: {
+          titulo: "Obra do Parque II",
+          autor: "Artista a definir",
+          tecnica: "Exposição ao ar livre • Parque",
+          descricao:
+            "Segunda obra exposta no parque. Preencha o campo imgUrl em OBRAS.obra5 com o link ou caminho da imagem que você deseja exibir aqui.",
+          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra5.jpg" ou URL completa):
+          imgUrl: "",
+          gerador: "parque2"
+        },
+        obra6: {
+          titulo: "Obra do Laboratório I",
+          autor: "Artista a definir",
+          tecnica: "Exposição • Entrada do Laboratório",
+          descricao:
+            "Obra exposta na frente do laboratório de computadores. Preencha o campo imgUrl em OBRAS.obra6 com o link ou caminho da imagem que você deseja exibir aqui.",
+          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra6.jpg" ou URL completa):
+          imgUrl: "",
+          gerador: "lab1"
+        },
+        obra7: {
+          titulo: "Obra do Laboratório II",
+          autor: "Artista a definir",
+          tecnica: "Exposição • Entrada do Laboratório",
+          descricao:
+            "Segunda obra exposta na frente do laboratório de computadores. Preencha o campo imgUrl em OBRAS.obra7 com o link ou caminho da imagem que você deseja exibir aqui.",
+          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra7.jpg" ou URL completa):
+          imgUrl: "",
+          gerador: "lab2"
+        }
+      };
+
+      // Catálogo das 5 peças de MDF (edite aqui os títulos e textos explicativos de cada peça)
+      const PECAS_MDF = {
+        mdf1: {
+          tag: "Peça em MDF • 1 de 5",
+          titulo: "Chaveiro MDF — Peça 1",
+          descricao:
+            "Adicione aqui o texto explicando sobre esta peça em MDF gravada a laser.\n\nVocê pode editar este texto em PECAS_MDF.mdf1 no código."
+        },
+        mdf2: {
+          tag: "Peça em MDF • 2 de 5",
+          titulo: "Chaveiro MDF — Peça 2",
+          descricao:
+            "Adicione aqui o texto explicando sobre esta peça (personagem de cabelo comprido e óculos).\n\nVocê pode editar este texto em PECAS_MDF.mdf2 no código."
+        },
+        mdf3: {
+          tag: "Peça em MDF • 3 de 5",
+          titulo: "Chaveiro MDF — Peça 3",
+          descricao:
+            "Adicione aqui o texto explicando sobre esta peça (personagem de cabelo cacheado).\n\nVocê pode editar este texto em PECAS_MDF.mdf3 no código."
+        },
+        mdf4: {
+          tag: "Peça em MDF • 4 de 5",
+          titulo: "Chaveiro MDF — Peça 4",
+          descricao:
+            "Adicione aqui o texto explicando sobre esta peça (personagem fazendo joinha gigante).\n\nVocê pode editar este texto em PECAS_MDF.mdf4 no código."
+        },
+        mdf5: {
+          tag: "Peça em MDF • 5 de 5",
+          titulo: "Chaveiro MDF — Peça 5",
+          descricao:
+            "Adicione aqui o texto explicando sobre esta peça (personagem de óculos e barbinha).\n\nVocê pode editar este texto em PECAS_MDF.mdf5 no código."
+        },
+        peixe: {
+          tag: "Chaveiro 3D • Rua da Van",
+          titulo: "Chaveiro Espinha de Peixe",
+          descricao:
+            "Chaveiro articulado em formato de espinha de peixe impresso em material azul translúcido.\n\nVocê pode editar este texto em PECAS_MDF.peixe no código."
+        }
+      };
+
+      // Controle global da peça de MDF sendo inspecionada no momento
+      window.pecaMdfAtiva = null;
+
+      function atualizarOverlayMDF(componente) {
+        const hud = document.getElementById("hud-inspecao");
+        const painel = document.getElementById("mdf-overlay");
+        if (!componente) {
+          if (hud) hud.classList.remove("ativo");
+          if (painel) painel.classList.remove("ativo");
+          return;
+        }
+        const info = PECAS_MDF[componente.data.tipo] || PECAS_MDF.mdf1;
+        document.getElementById("mdf-tag").textContent = info.tag;
+        document.getElementById("mdf-titulo").textContent = info.titulo;
+        document.getElementById("mdf-desc").textContent = info.descricao;
+        if (hud) hud.classList.add("ativo");
+        if (painel) painel.classList.add("ativo");
+      }
+
+      function virarPecaMdfAtiva() {
+        if (window.pecaMdfAtiva) {
+          window.pecaMdfAtiva.giroAlvo += Math.PI;
+        }
+      }
+
+      function devolverPecaMdfAtiva() {
+        if (window.pecaMdfAtiva) {
+          window.pecaMdfAtiva.inspecionando = false;
+          window.pecaMdfAtiva.giroAlvo = 0;
+          window.pecaMdfAtiva = null;
+        }
+        atualizarOverlayMDF(null);
+      }
+
+      // Controle do modal das obras
+      function abrirOverlay(dados) {
+        document.getElementById("overlay-img").src = dados._srcResolvido || "";
+        document.getElementById("overlay-img").alt = dados.titulo;
+        document.getElementById("overlay-tag").textContent = dados.tecnica;
+        document.getElementById("overlay-titulo").textContent = dados.titulo;
+        document.getElementById("overlay-autor").textContent = dados.autor;
+        document.getElementById("overlay-desc").textContent = dados.descricao;
+        document.getElementById("obra-overlay").classList.add("ativo");
+      }
+
+      function fecharOverlay() {
+        document.getElementById("obra-overlay").classList.remove("ativo");
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") fecharOverlay();
+      });
+
+      // Gera a textura do MDF com a gravação a laser correspondente a cada uma das 5 peças
+      function gerarTexturaMDF(tipo = "mdf1") {
+        const canvas = document.createElement("canvas");
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+
+        // Base de MDF cru em tom amadeirado quente
+        const grad = ctx.createLinearGradient(0, 0, 512, 512);
+        grad.addColorStop(0, "#c8a378");
+        grad.addColorStop(0.5, "#bd956a");
+        grad.addColorStop(1, "#b48c61");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Fibras e pontinhos naturais do MDF
+        for (let i = 0; i < 4200; i++) {
+          const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * 512;
+          const y = (Math.cos(i * 78.233) * 0.5 + 0.5) * 512;
+          const v = i % 3;
+          ctx.fillStyle =
+            v === 0
+              ? "rgba(115, 78, 44, 0.22)"
+              : v === 1
+                ? "rgba(232, 203, 168, 0.2)"
+                : "rgba(92, 60, 32, 0.16)";
+          ctx.fillRect(x, y, 1.5 + (i % 3), 1 + (i % 2));
+        }
+
+        // Leve escurecimento do corte a laser nas bordas e ao redor do furo
+        ctx.strokeStyle = "rgba(82, 48, 22, 0.45)";
+        ctx.lineWidth = 10;
+        ctx.strokeRect(4, 4, 504, 504);
+
+        ctx.strokeStyle = "rgba(74, 42, 18, 0.55)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(78, 72, 24, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Função auxiliar para desenhar traço com efeito de gravação a laser
+        const traco = (fn, largura = 4.6) => {
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          // Halo sutil de queimado na madeira
+          ctx.strokeStyle = "rgba(95, 52, 20, 0.36)";
+          ctx.lineWidth = largura + 3.6;
+          ctx.beginPath();
+          fn();
+          ctx.stroke();
+          // Linha principal gravada
+          ctx.strokeStyle = "#2b160a";
+          ctx.lineWidth = largura;
+          ctx.beginPath();
+          fn();
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        // Helper para o corpinho padrão (braços abertos com mãos redondinhas + pernas com pés pontudos)
+        const desenharCorpoPadrao = (ox = 0, oy = 0, esc = 1) => {
+          const px = (x) => ox + x * esc;
+          const py = (y) => oy + y * esc;
+          traco(() => {
+            // Pescoço esquerdo -> braço esquerdo + mão redondinha
+            ctx.moveTo(px(240), py(268));
+            ctx.lineTo(px(240), py(298));
+            ctx.lineTo(px(172), py(298));
+            ctx.bezierCurveTo(px(154), py(270), px(124), py(278), px(124), py(314));
+            ctx.bezierCurveTo(px(124), py(350), px(156), py(354), px(172), py(332));
+            ctx.lineTo(px(228), py(332));
+            // Perna esquerda e pé pontudo
+            ctx.lineTo(px(178), py(432));
+            ctx.lineTo(px(130), py(434));
+            ctx.lineTo(px(206), py(482));
+            ctx.lineTo(px(246), py(410));
+            ctx.lineTo(px(282), py(406));
+            // Perna direita e pé pontudo
+            ctx.lineTo(px(322), py(470));
+            ctx.lineTo(px(376), py(404));
+            ctx.lineTo(px(328), py(410));
+            ctx.lineTo(px(282), py(332));
+            // Braço direito + mão redondinha
+            ctx.lineTo(px(344), py(336));
+            ctx.bezierCurveTo(px(356), py(356), px(384), py(350), px(384), py(316));
+            ctx.bezierCurveTo(px(384), py(280), px(356), py(276), px(342), py(300));
+            ctx.lineTo(px(276), py(300));
+            ctx.lineTo(px(274), py(268));
+            // Traço diagonal do pescoço
+            ctx.moveTo(px(240), py(294));
+            ctx.lineTo(px(274), py(268));
+          }, 5.0);
+        };
+
+        if (tipo === "mdf1") {
+          // 1. Contorno externo do cabelo + cachos do lado direito
+          traco(() => {
+            ctx.moveTo(132, 234);
+            ctx.quadraticCurveTo(132, 175, 138, 128);
+            ctx.quadraticCurveTo(142, 108, 156, 110);
+            ctx.lineTo(188, 118);
+            ctx.quadraticCurveTo(166, 86, 182, 74);
+            ctx.bezierCurveTo(230, 58, 330, 66, 370, 96);
+            ctx.bezierCurveTo(390, 128, 392, 188, 392, 228);
+            ctx.bezierCurveTo(426, 240, 426, 266, 400, 282);
+            ctx.bezierCurveTo(416, 298, 412, 314, 388, 322);
+            ctx.quadraticCurveTo(378, 328, 382, 338);
+          }, 3.6);
+
+          traco(() => {
+            ctx.moveTo(382, 264);
+            ctx.quadraticCurveTo(400, 274, 394, 290);
+            ctx.quadraticCurveTo(386, 304, 378, 312);
+            ctx.moveTo(404, 248);
+            ctx.quadraticCurveTo(395, 256, 402, 262);
+            ctx.moveTo(134, 256);
+            ctx.quadraticCurveTo(124, 272, 114, 270);
+          }, 3.0);
+
+          traco(() => {
+            ctx.moveTo(212, 134);
+            ctx.bezierCurveTo(222, 92, 276, 88, 288, 132);
+          }, 3.3);
+
+          traco(() => {
+            ctx.moveTo(136, 258);
+            ctx.bezierCurveTo(122, 242, 146, 222, 158, 208);
+            ctx.bezierCurveTo(166, 165, 178, 132, 204, 132);
+            ctx.quadraticCurveTo(212, 132, 216, 138);
+            ctx.bezierCurveTo(234, 120, 268, 114, 288, 134);
+            ctx.bezierCurveTo(304, 152, 306, 186, 324, 202);
+            ctx.bezierCurveTo(348, 212, 368, 228, 362, 244);
+            ctx.lineTo(136, 258);
+          }, 3.5);
+
+          traco(() => {
+            ctx.moveTo(198, 190);
+            ctx.lineTo(200, 222);
+            ctx.moveTo(182, 190);
+            ctx.quadraticCurveTo(192, 194, 198, 188);
+            ctx.moveTo(232, 206);
+            ctx.quadraticCurveTo(246, 226, 258, 206);
+            ctx.lineTo(257, 194);
+            ctx.moveTo(300, 180);
+            ctx.lineTo(302, 214);
+            ctx.moveTo(298, 180);
+            ctx.lineTo(314, 174);
+            ctx.moveTo(302, 184);
+            ctx.lineTo(316, 182);
+          }, 3.0);
+
+          ctx.fillStyle = "#1c1008";
+          [
+            [186, 176, 4.2],
+            [187, 185, 3.4],
+            [251, 184, 5.2],
+            [306, 176, 3.6]
+          ].forEach(([px, py, r]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          traco(() => {
+            ctx.moveTo(164, 258);
+            ctx.lineTo(166, 272);
+            ctx.lineTo(242, 274);
+            ctx.lineTo(272, 252);
+            ctx.moveTo(242, 254);
+            ctx.lineTo(242, 274);
+            ctx.moveTo(174, 268);
+            ctx.quadraticCurveTo(190, 288, 204, 274);
+            ctx.quadraticCurveTo(214, 286, 224, 276);
+          }, 3.0);
+
+          traco(() => {
+            ctx.moveTo(164, 260);
+            ctx.bezierCurveTo(132, 256, 122, 288, 134, 312);
+            ctx.bezierCurveTo(144, 322, 160, 318, 168, 304);
+            ctx.lineTo(228, 300);
+            ctx.lineTo(174, 406);
+            ctx.lineTo(124, 408);
+            ctx.lineTo(196, 456);
+            ctx.lineTo(238, 380);
+            ctx.lineTo(274, 376);
+            ctx.lineTo(316, 442);
+            ctx.lineTo(370, 380);
+            ctx.lineTo(322, 384);
+            ctx.lineTo(276, 310);
+            ctx.lineTo(340, 314);
+            ctx.bezierCurveTo(350, 330, 372, 326, 374, 298);
+            ctx.bezierCurveTo(374, 272, 354, 260, 340, 282);
+            ctx.lineTo(274, 282);
+            ctx.lineTo(272, 252);
+          }, 3.5);
+
+          traco(() => {
+            ctx.moveTo(186, 274);
+            ctx.lineTo(186, 304);
+            ctx.moveTo(282, 312);
+            ctx.quadraticCurveTo(302, 342, 328, 314);
+            ctx.moveTo(360, 244);
+            ctx.quadraticCurveTo(368, 258, 360, 270);
+          }, 2.8);
+        } else if (tipo === "mdf2") {
+          // Peça 2: Menina de cabelo longo liso, topetinho no topo, franja em V e óculos redondos
+          // Contorno do cabelo comprido + fiozinho (ahoge) no topo
+          traco(() => {
+            ctx.moveTo(144, 240);
+            ctx.bezierCurveTo(132, 160, 140, 86, 212, 74);
+            // Fiozinho curvo no topo
+            ctx.quadraticCurveTo(196, 44, 224, 34);
+            ctx.quadraticCurveTo(214, 58, 226, 74);
+            ctx.bezierCurveTo(298, 60, 368, 42, 404, 126);
+            ctx.bezierCurveTo(426, 198, 424, 312, 412, 388);
+            ctx.lineTo(340, 410);
+            // Parte de trás do cabelo do lado esquerdo
+            ctx.moveTo(156, 338);
+            ctx.lineTo(158, 396);
+            ctx.lineTo(190, 408);
+          }, 5.2);
+
+          // Franja em formato de triângulo e linha do rosto
+          traco(() => {
+            ctx.moveTo(160, 186);
+            ctx.lineTo(234, 134);
+            ctx.lineTo(352, 228);
+            ctx.quadraticCurveTo(374, 236, 390, 224);
+            // Base do rosto/queixo
+            ctx.moveTo(160, 186);
+            ctx.lineTo(164, 226);
+            ctx.quadraticCurveTo(126, 248, 146, 268);
+            ctx.lineTo(374, 260);
+            ctx.quadraticCurveTo(378, 242, 352, 228);
+          }, 5.0);
+
+          // Olhos com cílios, óculos redondos embaixo e boquinha em V
+          traco(() => {
+            // Olho esquerdo + cílios
+            ctx.moveTo(202, 194);
+            ctx.lineTo(202, 224);
+            ctx.moveTo(180, 192);
+            ctx.lineTo(202, 194);
+            ctx.moveTo(182, 204);
+            ctx.lineTo(200, 200);
+            // Olho direito + cílios
+            ctx.moveTo(300, 186);
+            ctx.lineTo(300, 218);
+            ctx.moveTo(300, 186);
+            ctx.lineTo(318, 178);
+            ctx.moveTo(300, 194);
+            ctx.lineTo(320, 190);
+            // Aros inferiores dos óculos (duas curvas grandes)
+            ctx.moveTo(154, 214);
+            ctx.bezierCurveTo(160, 248, 226, 248, 226, 206);
+            ctx.moveTo(264, 204);
+            ctx.bezierCurveTo(268, 248, 338, 248, 344, 204);
+            // Boquinha sorridente no meio
+            ctx.moveTo(232, 218);
+            ctx.quadraticCurveTo(248, 246, 260, 216);
+          }, 5.2);
+
+          desenharCorpoPadrao(0, 0, 1);
+        } else if (tipo === "mdf3") {
+          // Peça 3: Menino de cabelo bem cacheado (vários cachinhos soltos no topo e lateral)
+          // Cachinhos espalhados no topo e lateral direita
+          const cachos = [
+            () => { ctx.moveTo(148, 142); ctx.quadraticCurveTo(156, 122, 170, 134); },
+            () => { ctx.moveTo(180, 120); ctx.quadraticCurveTo(194, 144, 212, 114); },
+            () => { ctx.moveTo(226, 100); ctx.bezierCurveTo(232, 82, 250, 96, 242, 112); },
+            () => { ctx.moveTo(270, 102); ctx.quadraticCurveTo(286, 122, 298, 112); },
+            () => { ctx.moveTo(316, 112); ctx.bezierCurveTo(346, 100, 358, 128, 326, 136); },
+            () => { ctx.moveTo(366, 134); ctx.bezierCurveTo(384, 118, 404, 136, 384, 158); },
+            () => { ctx.moveTo(132, 166); ctx.quadraticCurveTo(134, 146, 148, 160); },
+            () => { ctx.moveTo(184, 184); ctx.bezierCurveTo(164, 186, 168, 164, 198, 162); },
+            () => { ctx.moveTo(224, 166); ctx.quadraticCurveTo(238, 162, 244, 178); },
+            () => { ctx.moveTo(266, 168); ctx.bezierCurveTo(262, 190, 286, 188, 282, 166); },
+            () => { ctx.moveTo(306, 178); ctx.quadraticCurveTo(318, 158, 336, 174); },
+            () => { ctx.moveTo(354, 186); ctx.bezierCurveTo(372, 168, 386, 192, 364, 206); }
+          ];
+          cachos.forEach((fn) => traco(fn, 5.4));
+
+          // Contorno do rosto largo e orelhinha/cacho na direita
+          traco(() => {
+            ctx.moveTo(154, 186);
+            ctx.bezierCurveTo(134, 192, 138, 212, 154, 214);
+            ctx.lineTo(160, 240);
+            ctx.quadraticCurveTo(136, 256, 154, 276);
+            ctx.lineTo(374, 266);
+            ctx.quadraticCurveTo(386, 248, 372, 236);
+            ctx.bezierCurveTo(404, 232, 408, 192, 378, 188);
+            ctx.lineTo(354, 200);
+            ctx.lineTo(358, 224);
+          }, 5.2);
+
+          // Olhos verticais e sorriso
+          traco(() => {
+            ctx.moveTo(206, 204);
+            ctx.lineTo(208, 236);
+            ctx.moveTo(306, 200);
+            ctx.lineTo(308, 232);
+            ctx.moveTo(238, 220);
+            ctx.quadraticCurveTo(256, 246, 268, 218);
+          }, 5.6);
+
+          desenharCorpoPadrao(0, 0, 1);
+        } else if (tipo === "mdf4") {
+          // Peça 4: Menino de cabelo fofinho em nuvem fazendo um JOINHA GIGANTE à esquerda
+          // Cabelo em nuvem + rosto deslocado um pouco para a direita
+          traco(() => {
+            ctx.moveTo(266, 204);
+            ctx.bezierCurveTo(192, 196, 186, 126, 256, 110);
+            ctx.bezierCurveTo(298, 102, 326, 124, 330, 146);
+            ctx.bezierCurveTo(340, 102, 378, 106, 384, 144);
+            ctx.bezierCurveTo(418, 104, 464, 124, 444, 168);
+            ctx.bezierCurveTo(476, 178, 474, 216, 448, 226);
+            // Lateral esquerda do rosto com mechinha
+            ctx.moveTo(266, 204);
+            ctx.bezierCurveTo(222, 206, 226, 246, 266, 246);
+            ctx.moveTo(268, 272);
+            ctx.quadraticCurveTo(240, 290, 264, 306);
+            ctx.lineTo(448, 300);
+            ctx.quadraticCurveTo(464, 286, 452, 274);
+            ctx.bezierCurveTo(484, 268, 480, 232, 452, 240);
+          }, 5.2);
+
+          // Olhos verticais e sorriso
+          traco(() => {
+            ctx.moveTo(314, 246);
+            ctx.lineTo(316, 272);
+            ctx.moveTo(400, 242);
+            ctx.lineTo(402, 268);
+            ctx.moveTo(340, 258);
+            ctx.quadraticCurveTo(356, 282, 368, 256);
+          }, 5.6);
+
+          // Mão gigante fazendo joinha à esquerda!
+          traco(() => {
+            // Punho oval grande
+            ctx.ellipse(146, 344, 62, 92, -0.05, 0, Math.PI * 2);
+            // Polegar para cima
+            ctx.moveTo(166, 260);
+            ctx.bezierCurveTo(162, 206, 210, 204, 212, 264);
+            ctx.lineTo(212, 294);
+            // Lateral direita da mão / conexão com o braço
+            ctx.moveTo(212, 294);
+            ctx.bezierCurveTo(246, 326, 238, 384, 194, 412);
+          }, 5.4);
+
+          // Braço esquerdo esticado até o joinha + corpo + pernas + braço direito
+          traco(() => {
+            ctx.moveTo(228, 308);
+            ctx.lineTo(346, 320);
+            ctx.lineTo(346, 302);
+            ctx.moveTo(346, 320);
+            ctx.lineTo(376, 300);
+            ctx.lineTo(376, 328);
+            // Braço direito normal
+            ctx.lineTo(432, 330);
+            ctx.bezierCurveTo(442, 306, 464, 314, 464, 344);
+            ctx.bezierCurveTo(464, 372, 440, 376, 430, 356);
+            ctx.lineTo(380, 354);
+            // Perna direita e pé pontudo
+            ctx.lineTo(418, 418);
+            ctx.lineTo(462, 412);
+            ctx.lineTo(408, 466);
+            ctx.lineTo(374, 414);
+            ctx.lineTo(344, 418);
+            // Perna esquerda e pé pontudo
+            ctx.lineTo(312, 474);
+            ctx.lineTo(250, 434);
+            ctx.lineTo(292, 432);
+            ctx.lineTo(334, 348);
+            // Linha inferior do braço esticado até o joinha
+            ctx.lineTo(194, 412);
+          }, 5.0);
+        } else {
+          // Peça 5: Menino de cabelo com franja, óculos redondos grandes e barbinha no queixo
+          // Contorno do cabelo + franja
+          traco(() => {
+            ctx.moveTo(146, 204);
+            ctx.lineTo(132, 134);
+            ctx.quadraticCurveTo(136, 108, 178, 114);
+            ctx.quadraticCurveTo(176, 86, 212, 82);
+            ctx.lineTo(292, 84);
+            ctx.quadraticCurveTo(336, 58, 374, 82);
+            ctx.lineTo(408, 108);
+            ctx.lineTo(406, 190);
+            // Franja ondulada sobre os óculos
+            ctx.moveTo(146, 200);
+            ctx.quadraticCurveTo(190, 208, 222, 186);
+            ctx.quadraticCurveTo(256, 206, 306, 174);
+            ctx.quadraticCurveTo(334, 188, 366, 168);
+            ctx.lineTo(370, 198);
+            // Queixo largo e orelha direita
+            ctx.moveTo(154, 224);
+            ctx.quadraticCurveTo(132, 248, 148, 272);
+            ctx.lineTo(384, 260);
+            ctx.quadraticCurveTo(398, 246, 388, 232);
+            ctx.bezierCurveTo(426, 222, 428, 180, 396, 184);
+          }, 5.2);
+
+          // Óculos grandes, olhos verticais e sorriso
+          traco(() => {
+            // Lente esquerda
+            ctx.moveTo(160, 208);
+            ctx.bezierCurveTo(164, 256, 232, 254, 234, 204);
+            // Lente direita
+            ctx.moveTo(282, 200);
+            ctx.bezierCurveTo(288, 252, 358, 250, 362, 196);
+            // Olhos verticais
+            ctx.moveTo(208, 194);
+            ctx.lineTo(208, 226);
+            ctx.moveTo(318, 190);
+            ctx.lineTo(318, 222);
+            // Sorriso entre as lentes
+            ctx.moveTo(244, 214);
+            ctx.quadraticCurveTo(258, 236, 272, 212);
+          }, 5.2);
+
+          // Barbinha/pontinhos no queixo
+          traco(() => {
+            const pelos = [
+              [210, 260, 210, 272],
+              [224, 254, 224, 266],
+              [238, 258, 238, 268],
+              [252, 252, 252, 264],
+              [266, 256, 266, 268],
+              [280, 250, 280, 262],
+              [294, 254, 294, 266],
+              [306, 256, 306, 268]
+            ];
+            pelos.forEach(([x1, y1, x2, y2]) => {
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+            });
+          }, 4.6);
+
+          desenharCorpoPadrao(0, 0, 1);
+        }
+
+        return canvas;
+      }
+
+      // Modelo 3D do chaveiro/placa de MDF com furo real, inspeção de perto e painel explicativo à direita
+      AFRAME.registerComponent("chaveiro-mdf", {
+        schema: {
+          tipo: { type: "string", default: "mdf1" },
+          pos: { type: "vec3", default: { x: 54.26, y: 0.825, z: 2.36 } },
+          rotY: { type: "number", default: 72 }
+        },
+        init: function () {
+          this.inspecionando = false;
+          this.progresso = 0;
+          this.giroExtra = 0;
+          this.giroAlvo = 0;
+
+          // Pose de repouso sobre a mesa do laboratório
+          this.posMesa = new THREE.Vector3(this.data.pos.x, this.data.pos.y, this.data.pos.z);
+          this.quatMesa = new THREE.Quaternion().setFromEuler(
+            new THREE.Euler(THREE.MathUtils.degToRad(-90), THREE.MathUtils.degToRad(this.data.rotY), 0, "YXZ")
+          );
+          this.el.object3D.position.copy(this.posMesa);
+          this.el.object3D.quaternion.copy(this.quatMesa);
+
+          // Geometria 3D extrudada (quadrado com cantos arredondados + furo vazado no canto superior esquerdo)
+          const L = 0.145;
+          const meio = L / 2;
+          const r = 0.011;
+          const shape = new THREE.Shape();
+          shape.moveTo(-meio + r, -meio);
+          shape.lineTo(meio - r, -meio);
+          shape.quadraticCurveTo(meio, -meio, meio, -meio + r);
+          shape.lineTo(meio, meio - r);
+          shape.quadraticCurveTo(meio, meio, meio - r, meio);
+          shape.lineTo(-meio + r, meio);
+          shape.quadraticCurveTo(-meio, meio, -meio, meio - r);
+          shape.lineTo(-meio, -meio + r);
+          shape.quadraticCurveTo(-meio, -meio, -meio + r, -meio);
+
+          // Furo circular vazado no canto superior esquerdo (proporcional às fotos)
+          const furo = new THREE.Path();
+          const fx = -meio + (78 / 512) * L;
+          const fy = meio - (72 / 512) * L;
+          const fr = (22 / 512) * L;
+          furo.absarc(fx, fy, fr, 0, Math.PI * 2, true);
+          shape.holes.push(furo);
+
+          const espessura = 0.008;
+          const geom = new THREE.ExtrudeGeometry(shape, {
+            depth: espessura,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.0012,
+            bevelThickness: 0.0012,
+            curveSegments: 20
+          });
+          geom.translate(0, 0, -espessura / 2);
+
+          // Normaliza UVs da frente e verso para encaixar exatamente a textura 512x512
+          const posAttr = geom.attributes.position;
+          const uvAttr = geom.attributes.uv;
+          for (let i = 0; i < posAttr.count; i++) {
+            const x = posAttr.getX(i);
+            const y = posAttr.getY(i);
+            uvAttr.setXY(i, (x + meio) / L, (y + meio) / L);
+          }
+          uvAttr.needsUpdate = true;
+
+          const canvasTex = gerarTexturaMDF(this.data.tipo);
+          const textura = new THREE.CanvasTexture(canvasTex);
+          textura.colorSpace = THREE.SRGBColorSpace;
+          textura.anisotropy = 4;
+
+          const matFrente = new THREE.MeshStandardMaterial({
+            map: textura,
+            bumpMap: textura,
+            bumpScale: 0.0018,
+            roughness: 0.86,
+            metalness: 0.02
+          });
+          const matBorda = new THREE.MeshStandardMaterial({
+            color: 0x4e301a,
+            roughness: 0.92,
+            metalness: 0.02
+          });
+
+          const mesh = new THREE.Mesh(geom, [matFrente, matBorda]);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          this.el.setObject3D("mesh", mesh);
+          this.el.setAttribute("class", "clicavel");
+
+          // Vetores temporários para animação suave sem alocação por frame
+          this.tmpPosCam = new THREE.Vector3();
+          this.tmpQuatCam = new THREE.Quaternion();
+          this.tmpForward = new THREE.Vector3();
+          this.tmpAlvoPos = new THREE.Vector3();
+          this.tmpAlvoQuat = new THREE.Quaternion();
+          this.tmpGiroQuat = new THREE.Quaternion();
+          this.eixoY = new THREE.Vector3(0, 1, 0);
+          this.eixoX = new THREE.Vector3(1, 0, 0);
+          this.tmpTiltQuat = new THREE.Quaternion();
+
+          this.el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (this.inspecionando) {
+              devolverPecaMdfAtiva();
+              return;
+            }
+            // Se outra peça estiver aberta, devolve para a mesa antes de pegar esta
+            if (window.pecaMdfAtiva && window.pecaMdfAtiva !== this) {
+              window.pecaMdfAtiva.inspecionando = false;
+              window.pecaMdfAtiva.giroAlvo = 0;
+            }
+            this.inspecionando = true;
+            this.giroAlvo = 0;
+            window.pecaMdfAtiva = this;
+            atualizarOverlayMDF(this);
+          });
+
+          this._onKeyDown = (e) => {
+            if (!this.inspecionando) return;
+            if (e.key === "Escape") {
+              devolverPecaMdfAtiva();
+            } else if (e.key === "r" || e.key === "R") {
+              this.giroAlvo += Math.PI;
+            }
+          };
+          window.addEventListener("keydown", this._onKeyDown);
+        },
+        remove: function () {
+          window.removeEventListener("keydown", this._onKeyDown);
+        },
+        tick: function (t, dt) {
+          const delta = Math.min(dt / 1000, 0.05);
+          const alvoProg = this.inspecionando ? 1 : 0;
+
+          if (this.progresso === 0 && alvoProg === 0) return;
+
+          this.progresso += (alvoProg - this.progresso) * Math.min(1, delta * 9);
+          if (Math.abs(this.progresso - alvoProg) < 0.002) {
+            this.progresso = alvoProg;
+          }
+
+          this.giroExtra += (this.giroAlvo - this.giroExtra) * Math.min(1, delta * 7);
+
+          const cam = document.getElementById("jogador");
+          if (!cam || !cam.object3D) return;
+
+          cam.object3D.getWorldPosition(this.tmpPosCam);
+          cam.object3D.getWorldQuaternion(this.tmpQuatCam);
+
+          // Posição bem na frente dos olhos do jogador, levemente à esquerda para não cobrir o overlay da direita
+          this.tmpForward.set(-0.075, -0.02, -0.38).applyQuaternion(this.tmpQuatCam);
+          this.tmpAlvoPos.copy(this.tmpPosCam).add(this.tmpForward);
+
+          // Orientação voltada para o jogador + balanço leve de inspeção + giro com tecla R
+          const swayY = Math.sin(t * 0.0014) * 0.14;
+          const swayX = Math.cos(t * 0.0011) * 0.06;
+          this.tmpGiroQuat.setFromAxisAngle(this.eixoY, this.giroExtra + swayY);
+          this.tmpTiltQuat.setFromAxisAngle(this.eixoX, swayX);
+          this.tmpAlvoQuat
+            .copy(this.tmpQuatCam)
+            .multiply(this.tmpGiroQuat)
+            .multiply(this.tmpTiltQuat);
+
+          // Interpola suavemente entre a mesa e a mão do jogador
+          this.el.object3D.position.lerpVectors(this.posMesa, this.tmpAlvoPos, this.progresso);
+          this.el.object3D.quaternion.slerpQuaternions(this.quatMesa, this.tmpAlvoQuat, this.progresso);
+        }
+      });
+
+      // Chaveiro 3D de espinha de peixe articulado em azul translúcido (80% de opacidade) + corrente e argola metálica
+      AFRAME.registerComponent("chaveiro-peixe", {
+        schema: {
+          tipo: { type: "string", default: "peixe" },
+          pos: { type: "vec3", default: { x: 68.5, y: 1.142, z: 1.6 } },
+          rotY: { type: "number", default: 35 }
+        },
+        init: function () {
+          this.inspecionando = false;
+          this.progresso = 0;
+          this.giroExtra = 0;
+          this.giroAlvo = 0;
+
+          // Pose de repouso deitado sobre a mesinha bistrô perto da van
+          this.posMesa = new THREE.Vector3(this.data.pos.x, this.data.pos.y, this.data.pos.z);
+          this.quatMesa = new THREE.Quaternion().setFromEuler(
+            new THREE.Euler(THREE.MathUtils.degToRad(-90), THREE.MathUtils.degToRad(this.data.rotY), 0, "YXZ")
+          );
+          this.el.object3D.position.copy(this.posMesa);
+          this.el.object3D.quaternion.copy(this.quatMesa);
+
+          const grupo = new THREE.Group();
+
+          // Material azul translúcido (~80% de opacidade)
+          const matAzul = new THREE.MeshStandardMaterial({
+            color: 0x2589f5,
+            opacity: 0.8,
+            transparent: true,
+            roughness: 0.26,
+            metalness: 0.08
+          });
+
+          // Material metálico prateado para corrente e argola
+          const matMetal = new THREE.MeshStandardMaterial({
+            color: 0xd8dfe8,
+            metalness: 0.88,
+            roughness: 0.22
+          });
+
+          const extrudeOpts = {
+            depth: 0.011,
+            bevelEnabled: true,
+            bevelSegments: 2,
+            steps: 1,
+            bevelSize: 0.0012,
+            bevelThickness: 0.0012,
+            curveSegments: 16
+          };
+
+          const adicionarShape = (shape, posX = 0, posY = 0) => {
+            const geom = new THREE.ExtrudeGeometry(shape, extrudeOpts);
+            geom.translate(0, 0, -extrudeOpts.depth / 2);
+            const mesh = new THREE.Mesh(geom, matAzul);
+            mesh.position.set(posX, posY, 0);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            grupo.add(mesh);
+          };
+
+          // 1. Cabeça do peixe (à direita, voltada para +X) com boca aberta e olho em X vazado
+          const cabeca = new THREE.Shape();
+          cabeca.moveTo(0.012, 0.024);
+          cabeca.quadraticCurveTo(0.032, 0.022, 0.048, 0.005);
+          cabeca.quadraticCurveTo(0.052, 0.001, 0.047, -0.003);
+          // Boca aberta em V
+          cabeca.lineTo(0.034, -0.008);
+          cabeca.lineTo(0.043, -0.014);
+          cabeca.quadraticCurveTo(0.032, -0.023, 0.015, -0.024);
+          cabeca.quadraticCurveTo(0.010, 0.0, 0.012, 0.024);
+
+          // Furo do olho em formato de X / cruz (igual à referência)
+          const olho = new THREE.Path();
+          const ox = 0.029;
+          const oy = 0.007;
+          const a = 0.0022;
+          const b = 0.0062;
+          const ptsOlho = [
+            [-a, b], [a, b], [a, a], [b, a],
+            [b, -a], [a, -a], [a, -b], [-a, -b],
+            [-a, -a], [-b, -a], [-b, a], [-a, a]
+          ];
+          const cos45 = Math.cos(Math.PI / 4);
+          const sin45 = Math.sin(Math.PI / 4);
+          ptsOlho.forEach(([px, py], i) => {
+            const rx = ox + px * cos45 - py * sin45;
+            const ry = oy + px * sin45 + py * cos45;
+            if (i === 0) olho.moveTo(rx, ry);
+            else olho.lineTo(rx, ry);
+          });
+          olho.closePath();
+          cabeca.holes.push(olho);
+
+          // Pequeno furo no focinho para prender a argolinha
+          const furoFocinho = new THREE.Path();
+          furoFocinho.absarc(0.045, 0.0015, 0.0022, 0, Math.PI * 2, true);
+          cabeca.holes.push(furoFocinho);
+
+          adicionarShape(cabeca, 0, 0);
+
+          // 2. Três vértebras articuladas com costelas curvadas para trás
+          const criarVertebra = (vx, alturaCostela) => {
+            const v = new THREE.Shape();
+            const w = 0.0065;
+            const hMeio = 0.0055;
+            // Bloco central + costela superior curvada para -X
+            v.moveTo(-w, hMeio);
+            v.quadraticCurveTo(-w - 0.002, alturaCostela * 0.65, -w - 0.007, alturaCostela);
+            v.quadraticCurveTo(-w - 0.001, alturaCostela + 0.003, 0.001, alturaCostela - 0.001);
+            v.quadraticCurveTo(w, alturaCostela * 0.55, w, hMeio);
+            // Lateral direita -> costela inferior curvada para -X
+            v.lineTo(w, -hMeio);
+            v.quadraticCurveTo(w, -alturaCostela * 0.55, 0.001, -alturaCostela + 0.001);
+            v.quadraticCurveTo(-w - 0.001, -alturaCostela - 0.003, -w - 0.007, -alturaCostela);
+            v.quadraticCurveTo(-w - 0.002, -alturaCostela * 0.65, -w, -hMeio);
+            v.closePath();
+            adicionarShape(v, vx, 0);
+
+            // Pino articulado conectando à peça da frente
+            const eloGeom = new THREE.CylinderGeometry(0.0034, 0.0034, 0.009, 10);
+            eloGeom.rotateX(Math.PI / 2);
+            const elo = new THREE.Mesh(eloGeom, matAzul);
+            elo.position.set(vx + 0.0085, 0, 0);
+            grupo.add(elo);
+          };
+
+          criarVertebra(0.002, 0.023);
+          criarVertebra(-0.015, 0.020);
+          criarVertebra(-0.031, 0.016);
+
+          // 3. Cauda bifurcada (na extremidade esquerda -X)
+          const cauda = new THREE.Shape();
+          cauda.moveTo(-0.041, 0.0055);
+          cauda.quadraticCurveTo(-0.052, 0.015, -0.062, 0.017);
+          cauda.quadraticCurveTo(-0.058, 0.006, -0.056, 0.0);
+          cauda.quadraticCurveTo(-0.058, -0.006, -0.062, -0.017);
+          cauda.quadraticCurveTo(-0.052, -0.015, -0.041, -0.0055);
+          cauda.closePath();
+          adicionarShape(cauda, 0, 0);
+
+          const pinoCauda = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.0032, 0.0032, 0.009, 10).rotateX(Math.PI / 2),
+            matAzul
+          );
+          pinoCauda.position.set(-0.039, 0, 0);
+          grupo.add(pinoCauda);
+
+          // 4. Argolinha, elos da corrente e argola grande metálica (à direita do focinho)
+          const argolinha = new THREE.Mesh(new THREE.TorusGeometry(0.0065, 0.0012, 10, 20), matMetal);
+          argolinha.position.set(0.051, 0.0015, 0);
+          argolinha.rotation.y = Math.PI / 5;
+          grupo.add(argolinha);
+
+          // 3 elos ovais da corrente
+          const elos = [
+            { x: 0.061, y: 0.004, rotX: 0, rotZ: 0.35 },
+            { x: 0.070, y: 0.009, rotX: Math.PI / 2, rotZ: 0.55 },
+            { x: 0.077, y: 0.016, rotX: 0, rotZ: 0.85 }
+          ];
+          elos.forEach((e) => {
+            const elo = new THREE.Mesh(new THREE.TorusGeometry(0.0052, 0.0012, 10, 18), matMetal);
+            elo.scale.set(1.35, 0.8, 1);
+            elo.position.set(e.x, e.y, 0);
+            elo.rotation.set(e.rotX, 0, e.rotZ);
+            grupo.add(elo);
+          });
+
+          // Argola grande de chaveiro (dupla espiral sutil)
+          const argola1 = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0018, 12, 32), matMetal);
+          argola1.position.set(0.088, 0.038, 0.001);
+          grupo.add(argola1);
+
+          const argola2 = new THREE.Mesh(new THREE.TorusGeometry(0.0215, 0.0015, 12, 32), matMetal);
+          argola2.position.set(0.088, 0.038, -0.0012);
+          grupo.add(argola2);
+
+          // Centraliza ligeiramente o conjunto para que gire bonito ao inspecionar
+          grupo.position.set(-0.015, -0.005, 0);
+
+          this.el.setObject3D("mesh", grupo);
+          this.el.setAttribute("class", "clicavel");
+
+          // Vetores temporários para animação de inspeção de perto
+          this.tmpPosCam = new THREE.Vector3();
+          this.tmpQuatCam = new THREE.Quaternion();
+          this.tmpForward = new THREE.Vector3();
+          this.tmpAlvoPos = new THREE.Vector3();
+          this.tmpAlvoQuat = new THREE.Quaternion();
+          this.tmpGiroQuat = new THREE.Quaternion();
+          this.eixoY = new THREE.Vector3(0, 1, 0);
+          this.eixoX = new THREE.Vector3(1, 0, 0);
+          this.tmpTiltQuat = new THREE.Quaternion();
+
+          this.el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (this.inspecionando) {
+              devolverPecaMdfAtiva();
+              return;
+            }
+            if (window.pecaMdfAtiva && window.pecaMdfAtiva !== this) {
+              window.pecaMdfAtiva.inspecionando = false;
+              window.pecaMdfAtiva.giroAlvo = 0;
+            }
+            this.inspecionando = true;
+            this.giroAlvo = 0;
+            window.pecaMdfAtiva = this;
+            atualizarOverlayMDF(this);
+          });
+
+          this._onKeyDown = (e) => {
+            if (!this.inspecionando) return;
+            if (e.key === "Escape") {
+              devolverPecaMdfAtiva();
+            } else if (e.key === "r" || e.key === "R") {
+              this.giroAlvo += Math.PI;
+            }
+          };
+          window.addEventListener("keydown", this._onKeyDown);
+        },
+        remove: function () {
+          window.removeEventListener("keydown", this._onKeyDown);
+        },
+        tick: function (t, dt) {
+          const delta = Math.min(dt / 1000, 0.05);
+          const alvoProg = this.inspecionando ? 1 : 0;
+
+          if (this.progresso === 0 && alvoProg === 0) return;
+
+          this.progresso += (alvoProg - this.progresso) * Math.min(1, delta * 9);
+          if (Math.abs(this.progresso - alvoProg) < 0.002) {
+            this.progresso = alvoProg;
+          }
+
+          this.giroExtra += (this.giroAlvo - this.giroExtra) * Math.min(1, delta * 7);
+
+          const cam = document.getElementById("jogador");
+          if (!cam || !cam.object3D) return;
+
+          cam.object3D.getWorldPosition(this.tmpPosCam);
+          cam.object3D.getWorldQuaternion(this.tmpQuatCam);
+
+          this.tmpForward.set(-0.07, -0.015, -0.34).applyQuaternion(this.tmpQuatCam);
+          this.tmpAlvoPos.copy(this.tmpPosCam).add(this.tmpForward);
+
+          const swayY = Math.sin(t * 0.0014) * 0.16;
+          const swayX = Math.cos(t * 0.0011) * 0.07;
+          this.tmpGiroQuat.setFromAxisAngle(this.eixoY, this.giroExtra + swayY);
+          this.tmpTiltQuat.setFromAxisAngle(this.eixoX, swayX);
+          this.tmpAlvoQuat
+            .copy(this.tmpQuatCam)
+            .multiply(this.tmpGiroQuat)
+            .multiply(this.tmpTiltQuat);
+
+          this.el.object3D.position.lerpVectors(this.posMesa, this.tmpAlvoPos, this.progresso);
+          this.el.object3D.quaternion.slerpQuaternions(this.quatMesa, this.tmpAlvoQuat, this.progresso);
+        }
+      });
+
+      // Gera as texturas das obras em Canvas (usado quando imgUrl está vazio)
+      function gerarArteCanvas(tipo) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 800;
+        canvas.height = 600;
+        const ctx = canvas.getContext("2d");
+
+        if (tipo === "bauhaus") {
+          ctx.fillStyle = "#f4efe6";
+          ctx.fillRect(0, 0, 800, 600);
+          ctx.fillStyle = "#d93829";
+          ctx.beginPath();
+          ctx.arc(260, 300, 150, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#1d4e89";
+          ctx.fillRect(360, 100, 280, 220);
+          ctx.fillStyle = "#f2b705";
+          ctx.beginPath();
+          ctx.moveTo(360, 320);
+          ctx.lineTo(640, 320);
+          ctx.lineTo(500, 520);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#141414";
+          ctx.fillRect(100, 110, 600, 14);
+          ctx.fillRect(350, 80, 14, 460);
+          ctx.beginPath();
+          ctx.arc(580, 440, 48, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (tipo === "cosmos") {
+          const grad = ctx.createLinearGradient(0, 0, 800, 600);
+          grad.addColorStop(0, "#0b1026");
+          grad.addColorStop(0.5, "#1b1f4a");
+          grad.addColorStop(1, "#3b1d5a");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 800, 600);
+          ctx.strokeStyle = "rgba(244, 208, 111, 0.45)";
+          ctx.lineWidth = 2;
+          [110, 185, 260, 340].forEach((r) => {
+            ctx.beginPath();
+            ctx.ellipse(400, 300, r * 1.35, r * 0.65, -0.25, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+          const sunGrad = ctx.createRadialGradient(400, 300, 10, 400, 300, 95);
+          sunGrad.addColorStop(0, "#fff3c4");
+          sunGrad.addColorStop(0.5, "#e8a849");
+          sunGrad.addColorStop(1, "rgba(232, 168, 73, 0)");
+          ctx.fillStyle = sunGrad;
+          ctx.beginPath();
+          ctx.arc(400, 300, 95, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          for (let i = 0; i < 90; i++) {
+            const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * 800;
+            const y = (Math.cos(i * 78.233) * 0.5 + 0.5) * 600;
+            ctx.globalAlpha = 0.4 + (i % 5) * 0.12;
+            ctx.beginPath();
+            ctx.arc(x, y, (i % 3) + 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        } else if (tipo === "parque1" || tipo === "parque2") {
+          const isPrimeira = tipo === "parque1";
+          const grad = ctx.createLinearGradient(0, 0, 800, 600);
+          grad.addColorStop(0, isPrimeira ? "#f5ebe0" : "#e8eef5");
+          grad.addColorStop(1, isPrimeira ? "#e3d5ca" : "#d4e0ec");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 800, 600);
+
+          ctx.strokeStyle = isPrimeira ? "#b08968" : "#5c7a99";
+          ctx.lineWidth = 10;
+          ctx.strokeRect(36, 36, 728, 528);
+
+          ctx.fillStyle = isPrimeira ? "#c97b53" : "#4a6fa5";
+          ctx.globalAlpha = 0.22;
+          ctx.beginPath();
+          ctx.arc(400, 270, 130, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = "#2c211b";
+          ctx.font = "bold 42px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(isPrimeira ? "OBRA DO PARQUE I" : "OBRA DO PARQUE II", 400, 285);
+          ctx.fillStyle = "#5c4a3e";
+          ctx.font = "24px sans-serif";
+          ctx.fillText(
+            "Adicione sua imagem em OBRAS." + (isPrimeira ? "obra4" : "obra5") + ".imgUrl",
+            400,
+            340
+          );
+        } else if (tipo === "lab1" || tipo === "lab2") {
+          const isPrimeira = tipo === "lab1";
+          const grad = ctx.createLinearGradient(0, 0, 800, 600);
+          grad.addColorStop(0, isPrimeira ? "#0f172a" : "#111827");
+          grad.addColorStop(1, isPrimeira ? "#1e3a5f" : "#1e293b");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 800, 600);
+
+          ctx.strokeStyle = isPrimeira ? "#38bdf8" : "#818cf8";
+          ctx.lineWidth = 8;
+          ctx.strokeRect(36, 36, 728, 528);
+
+          ctx.fillStyle = isPrimeira ? "#38bdf8" : "#818cf8";
+          ctx.globalAlpha = 0.16;
+          ctx.beginPath();
+          ctx.arc(400, 275, 145, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          ctx.fillStyle = "#f8fafc";
+          ctx.font = "bold 40px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(isPrimeira ? "OBRA DO LABORATORIO I" : "OBRA DO LABORATORIO II", 400, 285);
+          ctx.fillStyle = "#bae6fd";
+          ctx.font = "24px sans-serif";
+          ctx.fillText(
+            "Adicione sua imagem em OBRAS." + (isPrimeira ? "obra6" : "obra7") + ".imgUrl",
+            400,
+            340
+          );
+        } else {
+          ctx.fillStyle = "#eae2d6";
+          ctx.fillRect(0, 0, 800, 600);
+          ctx.fillStyle = "#c86d51";
+          ctx.beginPath();
+          ctx.arc(270, 360, 175, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#6c8474";
+          ctx.beginPath();
+          ctx.ellipse(500, 260, 140, 210, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#d9b99b";
+          ctx.beginPath();
+          ctx.arc(540, 420, 95, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#2b2d2a";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(220, 520);
+          ctx.quadraticCurveTo(390, 300, 560, 120);
+          ctx.stroke();
+        }
+
+        return canvas.toDataURL("image/png");
+      }
+
+      // Gera desenhos escolares em Canvas para a mesa do aluno branco
+      function gerarDesenhoPapel(tipo) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 192;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#fcfaf5";
+        ctx.fillRect(0, 0, 256, 192);
+
+        if (tipo === "casa") {
+          ctx.fillStyle = "#fde047";
+          ctx.beginPath();
+          ctx.arc(210, 40, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#60a5fa";
+          ctx.fillRect(72, 92, 100, 72);
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.moveTo(60, 92);
+          ctx.lineTo(122, 42);
+          ctx.lineTo(184, 92);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(108, 122, 26, 42);
+          ctx.fillStyle = "#4ade80";
+          ctx.fillRect(0, 164, 256, 28);
+        } else if (tipo === "foguete") {
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(12, 12, 232, 168);
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.ellipse(128, 96, 22, 48, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath();
+          ctx.moveTo(108, 62);
+          ctx.lineTo(128, 30);
+          ctx.lineTo(148, 62);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(128, 86, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#fb923c";
+          ctx.beginPath();
+          ctx.moveTo(116, 142);
+          ctx.lineTo(128, 170);
+          ctx.lineTo(140, 142);
+          ctx.closePath();
+          ctx.fill();
+        } else if (tipo === "arvore") {
+          ctx.fillStyle = "#78350f";
+          ctx.fillRect(116, 98, 24, 68);
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath();
+          ctx.arc(128, 76, 42, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ef4444";
+          [
+            [112, 68],
+            [142, 74],
+            [126, 92]
+          ].forEach(([cx, cy]) => {
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else {
+          ctx.strokeStyle = "#3b82f6";
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(30, 140);
+          ctx.bezierCurveTo(70, 20, 160, 170, 225, 45);
+          ctx.stroke();
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(95, 95, 34, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#ec4899";
+          ctx.fillRect(156, 110, 48, 36);
+        }
+
+        return canvas.toDataURL("image/png");
+      }
+
+      // Textura procedural de fachada de prédio
+      function gerarTexturaPredio(corBase, seed) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 256;
+        canvas.height = 512;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = corBase;
+        ctx.fillRect(0, 0, 256, 512);
+
+        const cols = 6;
+        const rows = 14;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const hash = Math.abs(Math.sin((r * 17 + c * 31 + seed * 13) * 12.9898));
+            if (hash > 0.56) {
+              ctx.fillStyle = hash > 0.82 ? "#ffd384" : "#ffe0ab";
+            } else if (hash > 0.42) {
+              ctx.fillStyle = "#7a8ea8";
+            } else {
+              ctx.fillStyle = "#171a26";
+            }
+            ctx.fillRect(14 + c * 39, 16 + r * 34, 24, 20);
+          }
+        }
+        return canvas.toDataURL("image/png");
+      }
+
+      // Cidade externa (rua com calçadas e prédios afastados variando de tamanho)
+      AFRAME.registerComponent("cidade-externa", {
+        init: function () {
+          const calcadaEscola = document.createElement("a-plane");
+          calcadaEscola.setAttribute("position", "-7.5 0.04 0");
+          calcadaEscola.setAttribute("rotation", "-90 0 0");
+          calcadaEscola.setAttribute("width", "4.8");
+          calcadaEscola.setAttribute("height", "96");
+          calcadaEscola.setAttribute("color", "#4c4a49");
+          this.el.appendChild(calcadaEscola);
+
+          const calcadaOposta = document.createElement("a-plane");
+          calcadaOposta.setAttribute("position", "-21.2 0.04 0");
+          calcadaOposta.setAttribute("rotation", "-90 0 0");
+          calcadaOposta.setAttribute("width", "4.8");
+          calcadaOposta.setAttribute("height", "96");
+          calcadaOposta.setAttribute("color", "#4c4a49");
+          this.el.appendChild(calcadaOposta);
+
+          const rua = document.createElement("a-plane");
+          rua.setAttribute("position", "-14.3 0.03 0");
+          rua.setAttribute("rotation", "-90 0 0");
+          rua.setAttribute("width", "9.2");
+          rua.setAttribute("height", "96");
+          rua.setAttribute("color", "#202229");
+          this.el.appendChild(rua);
+
+          for (let z = -40; z <= 40; z += 5) {
+            const faixa = document.createElement("a-plane");
+            faixa.setAttribute("position", `-14.3 0.045 ${z}`);
+            faixa.setAttribute("rotation", "-90 0 0");
+            faixa.setAttribute("width", "0.24");
+            faixa.setAttribute("height", "2.4");
+            faixa.setAttribute("color", "#d9a74a");
+            this.el.appendChild(faixa);
+          }
+
+          [-16, -6, 4, 14].forEach((z) => {
+            const poste = document.createElement("a-cylinder");
+            poste.setAttribute("position", `-9.4 2.4 ${z}`);
+            poste.setAttribute("radius", "0.08");
+            poste.setAttribute("height", "4.8");
+            poste.setAttribute("color", "#2b2d36");
+            this.el.appendChild(poste);
+
+            const lamp = document.createElement("a-sphere");
+            lamp.setAttribute("position", `-9.7 4.8 ${z}`);
+            lamp.setAttribute("radius", "0.22");
+            lamp.setAttribute("material", "color: #ffcf82; emissive: #ffb347; emissiveIntensity: 1");
+            this.el.appendChild(lamp);
+          });
+
+          const predios = [
+            { x: -27.5, z: -26, w: 6.5, h: 19, d: 7.5, cor: "#232638" },
+            { x: -26.8, z: -16, w: 5.5, h: 13, d: 6.5, cor: "#2d283b" },
+            { x: -28.0, z: -7, w: 8.0, h: 27, d: 8.5, cor: "#1f2230" },
+            { x: -27.0, z: 3, w: 6.0, h: 16, d: 7.0, cor: "#28293b" },
+            { x: -28.5, z: 13, w: 8.5, h: 32, d: 8.5, cor: "#212333" },
+            { x: -26.8, z: 24, w: 6.2, h: 14, d: 7.0, cor: "#2b2738" },
+            { x: -40.5, z: -28, w: 10.5, h: 38, d: 10, cor: "#181a28" },
+            { x: -39.0, z: -14, w: 8.5, h: 29, d: 9, cor: "#1d1d2e" },
+            { x: -42.0, z: -1, w: 11.5, h: 46, d: 11, cor: "#161824" },
+            { x: -39.5, z: 12, w: 9.0, h: 34, d: 9.5, cor: "#1b1c2b" },
+            { x: -41.0, z: 26, w: 10.0, h: 25, d: 10, cor: "#171926" }
+          ];
+
+          predios.forEach((p, i) => {
+            const box = document.createElement("a-box");
+            box.setAttribute("position", `${p.x} ${p.h / 2} ${p.z}`);
+            box.setAttribute("width", p.w);
+            box.setAttribute("height", p.h);
+            box.setAttribute("depth", p.d);
+            box.setAttribute("material", {
+              src: gerarTexturaPredio(p.cor, i + 1),
+              roughness: 0.9
+            });
+            this.el.appendChild(box);
+          });
+        }
+      });
+
+      // Parque externo com muro de árvores colidíveis, arbustos densos, praça, postes com 2 obras e caminho para o laboratório
+      AFRAME.registerComponent("parque-externo", {
+        init: function () {
+          // Gramado amplo estendido além das bordas do parque (sem invadir a sala/rua)
+          const grama = document.createElement("a-plane");
+          grama.setAttribute("position", "36 0.01 0.5");
+          grama.setAttribute("rotation", "-90 0 0");
+          grama.setAttribute("width", "60");
+          grama.setAttribute("height", "76");
+          grama.setAttribute("material", "color: #355830; roughness: 0.95");
+          grama.setAttribute("shadow", "receive: true");
+          this.el.appendChild(grama);
+
+          // Caminho de pedra saindo do corredor 1 até a praça e continuando até o corredor 2
+          const caminho = document.createElement("a-plane");
+          caminho.setAttribute("position", "28.5 0.035 0.5");
+          caminho.setAttribute("rotation", "-90 0 0");
+          caminho.setAttribute("width", "31.2");
+          caminho.setAttribute("height", "2.6");
+          caminho.setAttribute("material", "color: #b7ad9f; roughness: 0.9");
+          caminho.setAttribute("shadow", "receive: true");
+          this.el.appendChild(caminho);
+
+          // Meio-fio no trecho que leva ao laboratório (x = 34 a 44)
+          [-0.85, 1.85].forEach((mz) => {
+            const meioFio = document.createElement("a-box");
+            meioFio.setAttribute("position", `39 0.07 ${mz}`);
+            meioFio.setAttribute("width", "10");
+            meioFio.setAttribute("height", "0.12");
+            meioFio.setAttribute("depth", "0.14");
+            meioFio.setAttribute("color", "#8d867c");
+            this.el.appendChild(meioFio);
+          });
+
+          // Praça circular central
+          const praca = document.createElement("a-cylinder");
+          praca.setAttribute("position", "25 0.03 0.5");
+          praca.setAttribute("radius", "6.2");
+          praca.setAttribute("height", "0.04");
+          praca.setAttribute("material", "color: #c2b8aa; roughness: 0.88");
+          praca.setAttribute("shadow", "receive: true");
+          this.el.appendChild(praca);
+
+          // Bancos da praça (com colisão)
+          const criarBanco = (x, z, rotY) => {
+            const b = document.createElement("a-entity");
+            b.setAttribute("class", "obstaculo");
+            b.setAttribute("position", `${x} 0.05 ${z}`);
+            b.setAttribute("rotation", `0 ${rotY} 0`);
+
+            const assento = document.createElement("a-box");
+            assento.setAttribute("position", "0 0.44 0");
+            assento.setAttribute("width", "1.7");
+            assento.setAttribute("height", "0.08");
+            assento.setAttribute("depth", "0.52");
+            assento.setAttribute("color", "#8f5c34");
+            assento.setAttribute("shadow", "cast: true; receive: true");
+            b.appendChild(assento);
+
+            const encosto = document.createElement("a-box");
+            encosto.setAttribute("position", "0 0.78 -0.22");
+            encosto.setAttribute("width", "1.7");
+            encosto.setAttribute("height", "0.42");
+            encosto.setAttribute("depth", "0.07");
+            encosto.setAttribute("color", "#7d4f2b");
+            encosto.setAttribute("shadow", "cast: true; receive: true");
+            b.appendChild(encosto);
+
+            [-0.7, 0.7].forEach((px) => {
+              const pe = document.createElement("a-box");
+              pe.setAttribute("position", `${px} 0.22 0`);
+              pe.setAttribute("width", "0.08");
+              pe.setAttribute("height", "0.44");
+              pe.setAttribute("depth", "0.48");
+              pe.setAttribute("color", "#2b2f36");
+              b.appendChild(pe);
+            });
+
+            this.el.appendChild(b);
+          };
+
+          criarBanco(25, -4.4, 0);
+          criarBanco(25, 5.4, 180);
+
+          // Postes de luz do parque (com colisão)
+          const criarPoste = (x, z) => {
+            const p = document.createElement("a-entity");
+            p.setAttribute("position", `${x} 0 ${z}`);
+
+            const haste = document.createElement("a-cylinder");
+            haste.setAttribute("class", "obstaculo");
+            haste.setAttribute("position", "0 1.9 0");
+            haste.setAttribute("radius", "0.075");
+            haste.setAttribute("height", "3.8");
+            haste.setAttribute("color", "#282c34");
+            haste.setAttribute("shadow", "cast: true");
+            p.appendChild(haste);
+
+            const lamp = document.createElement("a-sphere");
+            lamp.setAttribute("position", "0 3.9 0");
+            lamp.setAttribute("radius", "0.2");
+            lamp.setAttribute("material", "color: #ffe3ad; emissive: #ffb74d; emissiveIntensity: 0.95");
+            p.appendChild(lamp);
+
+            this.el.appendChild(p);
+          };
+
+          criarPoste(17, -1.3);
+          criarPoste(22, 2.3);
+          criarPoste(28, -1.3);
+          criarPoste(33, 2.3);
+
+          // Balizadores baixos guiando até o laboratório
+          [36.5, 40.5].forEach((bx) => {
+            [-1.1, 2.1].forEach((bz) => {
+              const bal = document.createElement("a-cylinder");
+              bal.setAttribute("position", `${bx} 0.35 ${bz}`);
+              bal.setAttribute("radius", "0.06");
+              bal.setAttribute("height", "0.7");
+              bal.setAttribute("color", "#2b303a");
+              this.el.appendChild(bal);
+
+              const topo = document.createElement("a-cylinder");
+              topo.setAttribute("position", `${bx} 0.72 ${bz}`);
+              topo.setAttribute("radius", "0.062");
+              topo.setAttribute("height", "0.09");
+              topo.setAttribute("material", "color: #93c5fd; emissive: #60a5fa; emissiveIntensity: 0.95");
+              this.el.appendChild(topo);
+            });
+          });
+
+          // Função para criar árvores variadas (com colisão opcional no tronco)
+          const tonsTronco = ["#5c3d28", "#4d3220", "#694830"];
+          const tonsCopa = ["#254d23", "#2e5e2b", "#1e421d", "#376b32", "#285426"];
+
+          const criarArvore = (x, z, escala, dupla, comColisao, seed) => {
+            const arvore = document.createElement("a-entity");
+            arvore.setAttribute("position", `${x} 0 ${z}`);
+
+            const altTronco = 2.4 * escala;
+            const tronco = document.createElement("a-cylinder");
+            if (comColisao) tronco.setAttribute("class", "obstaculo");
+            tronco.setAttribute("position", `0 ${altTronco / 2} 0`);
+            tronco.setAttribute("radius", `${0.22 * escala}`);
+            tronco.setAttribute("height", `${altTronco}`);
+            tronco.setAttribute("color", tonsTronco[seed % tonsTronco.length]);
+            tronco.setAttribute("shadow", "cast: true; receive: true");
+            arvore.appendChild(tronco);
+
+            const copa1 = document.createElement("a-dodecahedron");
+            copa1.setAttribute("position", `0 ${altTronco + 0.85 * escala} 0`);
+            copa1.setAttribute("radius", `${1.35 * escala}`);
+            copa1.setAttribute("color", tonsCopa[seed % tonsCopa.length]);
+            copa1.setAttribute("shadow", "cast: true");
+            arvore.appendChild(copa1);
+
+            if (dupla) {
+              const copa2 = document.createElement("a-dodecahedron");
+              copa2.setAttribute("position", `${0.45 * escala} ${altTronco + 1.55 * escala} ${-0.3 * escala}`);
+              copa2.setAttribute("radius", `${0.95 * escala}`);
+              copa2.setAttribute("color", tonsCopa[(seed + 2) % tonsCopa.length]);
+              copa2.setAttribute("shadow", "cast: true");
+              arvore.appendChild(copa2);
+            }
+
+            this.el.appendChild(arvore);
+          };
+
+          // Árvores internas distribuídas pelo gramado do parque (com colisão nos troncos)
+          const arvoresInternas = [
+            { x: 16.5, z: -7.5, s: 1.15, d: true },
+            { x: 20.5, z: -8.8, s: 1.0, d: false },
+            { x: 30.2, z: -8.2, s: 1.25, d: true },
+            { x: 36.0, z: -7.2, s: 1.1, d: true },
+            { x: 16.8, z: 8.6, s: 1.2, d: true },
+            { x: 21.8, z: 9.4, s: 0.95, d: false },
+            { x: 30.5, z: 9.0, s: 1.18, d: true },
+            { x: 36.8, z: 7.8, s: 1.08, d: false },
+            { x: 39.5, z: -6.2, s: 1.0, d: true },
+            { x: 40.2, z: 7.0, s: 1.15, d: true }
+          ];
+          arvoresInternas.forEach((a, i) => {
+            criarArvore(a.x, a.z, a.s, a.d, true, i + 7);
+          });
+
+          // Muro de árvores e arbustos densos em volta de todo o parque
+          const tonsArbusto = ["#1d3d1c", "#244723", "#2e572b", "#345e30", "#1a3619"];
+          const criarArbusto = (ax, ay, az, raio, cor, comColisao) => {
+            const arbusto = document.createElement("a-dodecahedron");
+            if (comColisao) arbusto.setAttribute("class", "obstaculo");
+            arbusto.setAttribute("position", `${ax} ${ay} ${az}`);
+            arbusto.setAttribute("radius", raio);
+            arbusto.setAttribute("color", cor);
+            this.el.appendChild(arbusto);
+          };
+
+          const criarTrechoMuro = (x1, z1, x2, z2, offsetX, offsetZ, seedBase) => {
+            const dist = Math.hypot(x2 - x1, z2 - z1);
+            let percorrido = 0;
+            let idx = 0;
+            while (percorrido <= dist) {
+              const t = dist > 0 ? percorrido / dist : 0;
+              const hash = Math.abs(Math.sin((seedBase + idx * 19.3) * 12.9898));
+              const bx = x1 + (x2 - x1) * t;
+              const bz = z1 + (z2 - z1) * t;
+
+              // Fileira frontal de árvores (com colisão)
+              const escFrente = 0.9 + (hash % 0.65);
+              criarArvore(bx, bz, escFrente, idx % 3 !== 0, true, seedBase + idx);
+
+              // Fileira traseira mais alta (sem colisão para economizar performance)
+              const escTras = 1.25 + ((hash * 1.7) % 0.75);
+              criarArvore(
+                bx + offsetX * (1.8 + (hash % 0.9)),
+                bz + offsetZ * (1.8 + (hash % 0.9)),
+                escTras,
+                true,
+                false,
+                seedBase + idx + 50
+              );
+
+              percorrido += 2.2 + (hash % 0.9);
+              idx++;
+            }
+
+            // Preenchimento contínuo com 3 camadas de arbustos para bloquear a visão do horizonte/chão vazio
+            let posArb = 0;
+            let aIdx = 0;
+            while (posArb <= dist) {
+              const t = dist > 0 ? posArb / dist : 0;
+              const h1 = Math.abs(Math.sin((seedBase + aIdx * 31.7) * 12.9898));
+              const h2 = Math.abs(Math.cos((seedBase + aIdx * 47.1) * 78.233));
+              const bx = x1 + (x2 - x1) * t;
+              const bz = z1 + (z2 - z1) * t;
+
+              // Camada 1: arbustos na base entre os troncos
+              criarArbusto(
+                bx + offsetX * (0.25 + (h1 % 0.3)),
+                0.52 + (h1 % 0.22),
+                bz + offsetZ * (0.25 + (h1 % 0.3)),
+                0.82 + (h1 % 0.35),
+                tonsArbusto[(seedBase + aIdx) % tonsArbusto.length],
+                aIdx % 2 === 0
+              );
+
+              // Camada 2: cerca viva mais alta logo atrás da primeira fileira
+              criarArbusto(
+                bx + offsetX * (1.45 + (h2 % 0.5)),
+                0.88 + (h2 % 0.32),
+                bz + offsetZ * (1.45 + (h2 % 0.5)),
+                1.25 + (h2 % 0.55),
+                tonsArbusto[(seedBase + aIdx + 2) % tonsArbusto.length],
+                false
+              );
+
+              // Camada 3: maciço externo de arbustos grandes fechando o fundo
+              if (aIdx % 2 === 0) {
+                criarArbusto(
+                  bx + offsetX * (3.1 + (h1 % 0.7)),
+                  1.15 + (h2 % 0.35),
+                  bz + offsetZ * (3.1 + (h1 % 0.7)),
+                  1.75 + (h1 % 0.65),
+                  tonsArbusto[(seedBase + aIdx + 3) % tonsArbusto.length],
+                  false
+                );
+              }
+
+              posArb += 1.15;
+              aIdx++;
+            }
+          };
+
+          // Borda Norte e Sul
+          criarTrechoMuro(13.2, -12.2, 43.8, -12.2, 0, -1, 10);
+          criarTrechoMuro(13.2, 13.2, 43.8, 13.2, 0, 1, 100);
+          // Borda Oeste (abraçando as laterais do corredor 1 sem bloquear a passagem)
+          criarTrechoMuro(13.2, -12.2, 13.2, -2.2, -1, 0, 200);
+          criarTrechoMuro(13.2, 3.2, 13.2, 13.2, -1, 0, 300);
+          // Borda Leste (abraçando as laterais do corredor 2 sem bloquear a passagem)
+          criarTrechoMuro(43.8, -12.2, 43.8, -2.2, 1, 0, 400);
+          criarTrechoMuro(43.8, 3.2, 43.8, 13.2, 1, 0, 500);
+
+          // Fechamento extra nos 4 cantos do parque para não sobrar nenhuma fresta diagonal
+          [
+            [12.2, -13.2],
+            [12.2, 14.2],
+            [44.8, -13.2],
+            [44.8, 14.2]
+          ].forEach(([cx, cz], i) => {
+            criarArbusto(cx, 0.95, cz, 1.85, tonsArbusto[i % tonsArbusto.length], false);
+            criarArbusto(
+              cx + (cx < 28 ? -1.4 : 1.4),
+              1.15,
+              cz + (cz < 0 ? -1.4 : 1.4),
+              2.2,
+              tonsArbusto[(i + 2) % tonsArbusto.length],
+              false
+            );
+          });
+        }
+      });
+
+      // Obra interativa clicável (lousa da sala e postes do parque)
+      AFRAME.registerComponent("obra-interativa", {
+        schema: {
+          id: { type: "string" }
+        },
+        init: function () {
+          const dados = OBRAS[this.data.id];
+          if (!dados) return;
+
+          const src =
+            dados.imgUrl && dados.imgUrl.trim() !== ""
+              ? dados.imgUrl.trim()
+              : gerarArteCanvas(dados.gerador);
+
+          dados._srcResolvido = src;
+
+          this.el.setAttribute("material", {
+            src: src,
+            shader: "standard",
+            roughness: 0.78
+          });
+
+          this.el.addEventListener("click", () => abrirOverlay(dados));
+          this.el.addEventListener("mouseenter", () => {
+            this.el.setAttribute("scale", "1.03 1.03 1");
+          });
+          this.el.addEventListener("mouseleave", () => {
+            this.el.setAttribute("scale", "1 1 1");
+          });
+        }
+      });
+
+      // Carteira escolar (cadeira de madeira + mesa de tampo claro e pés grafite)
+      AFRAME.registerComponent("carteira-escolar", {
+        init: function () {
+          const addBox = (pos, w, h, d, color) => {
+            const b = document.createElement("a-box");
+            b.setAttribute("position", pos);
+            b.setAttribute("width", w);
+            b.setAttribute("height", h);
+            b.setAttribute("depth", d);
+            b.setAttribute("material", `color: ${color}; roughness: 0.72`);
+            b.setAttribute("shadow", "cast: true; receive: true");
+            this.el.appendChild(b);
+          };
+
+          // Cadeira
+          addBox("0 0.44 0", 0.44, 0.04, 0.42, "#a87644");
+          addBox("0 0.74 -0.19", 0.44, 0.34, 0.04, "#a87644");
+          addBox("-0.19 0.22 0.18", 0.04, 0.44, 0.04, "#8a5e35");
+          addBox("0.19 0.22 0.18", 0.04, 0.44, 0.04, "#8a5e35");
+          addBox("-0.19 0.38 -0.19", 0.04, 0.76, 0.04, "#8a5e35");
+          addBox("0.19 0.38 -0.19", 0.04, 0.76, 0.04, "#8a5e35");
+
+          // Mesa
+          addBox("0 0.74 0.54", 0.86, 0.045, 0.54, "#f2ede6");
+          addBox("-0.38 0.37 0.31", 0.04, 0.74, 0.04, "#3a414d");
+          addBox("0.38 0.37 0.31", 0.04, 0.74, 0.04, "#3a414d");
+          addBox("-0.38 0.37 0.77", 0.04, 0.74, 0.04, "#3a414d");
+          addBox("0.38 0.37 0.77", 0.04, 0.74, 0.04, "#3a414d");
+        }
+      });
+
+      // Papéis, desenhos e lápis na mesa do aluno branco
+      AFRAME.registerComponent("desenhos-mesa", {
+        init: function () {
+          const folhas = [
+            { x: 0.0, z: 0.48, rot: 4, tipo: "casa", y: 0.766 },
+            { x: -0.26, z: 0.58, rot: -16, tipo: "foguete", y: 0.765 },
+            { x: 0.25, z: 0.62, rot: 14, tipo: "arvore", y: 0.765 },
+            { x: -0.22, z: 0.38, rot: 22, tipo: "abstrato", y: 0.764 },
+            { x: 0.24, z: 0.4, rot: -11, tipo: "casa", y: 0.764 }
+          ];
+
+          folhas.forEach((f) => {
+            const p = document.createElement("a-plane");
+            p.setAttribute("position", `${f.x} ${f.y} ${f.z}`);
+            p.setAttribute("rotation", `-90 ${f.rot} 0`);
+            p.setAttribute("width", "0.24");
+            p.setAttribute("height", "0.18");
+            p.setAttribute("material", {
+              src: gerarDesenhoPapel(f.tipo),
+              roughness: 0.9
+            });
+            this.el.appendChild(p);
+          });
+
+          // Lápis de cor espalhados na mesa
+          const lapis = [
+            { x: -0.14, z: 0.44, rot: 25, cor: "#ef4444" },
+            { x: 0.16, z: 0.52, rot: -32, cor: "#3b82f6" },
+            { x: 0.19, z: 0.46, rot: -18, cor: "#22c55e" },
+            { x: -0.05, z: 0.64, rot: 74, cor: "#facc15" }
+          ];
+          lapis.forEach((l) => {
+            const c = document.createElement("a-cylinder");
+            c.setAttribute("position", `${l.x} 0.772 ${l.z}`);
+            c.setAttribute("rotation", `0 ${l.rot} 90`);
+            c.setAttribute("radius", "0.006");
+            c.setAttribute("height", "0.14");
+            c.setAttribute("color", l.cor);
+            this.el.appendChild(c);
+          });
+        }
+      });
+
+      // Pessoa sentada (professor e alunos da sala de aula + usuários do laboratório)
+      AFRAME.registerComponent("pessoa-sentada", {
+        schema: {
+          pele: { type: "color", default: "#f0c4a0" },
+          cabelo: { type: "color", default: "#3b281c" },
+          cacheado: { type: "boolean", default: false },
+          camisa: { type: "color", default: "#3b74b5" },
+          calca: { type: "color", default: "#2c3e50" },
+          oculos: { type: "boolean", default: false },
+          mangaLonga: { type: "boolean", default: false },
+          arremessando: { type: "boolean", default: false },
+          olharCabeca: { type: "vec3", default: { x: 0, y: 0, z: 0 } }
+        },
+        init: function () {
+          const d = this.data;
+          const podeComemorar = !d.arremessando;
+          this.comemorar = 0;
+          this.intensidade = 0;
+
+          const addBox = (parent, pos, w, h, dep, color, rot = "0 0 0") => {
+            const el = document.createElement("a-box");
+            if (podeComemorar) el.setAttribute("class", "clicavel");
+            el.setAttribute("position", pos);
+            el.setAttribute("width", w);
+            el.setAttribute("height", h);
+            el.setAttribute("depth", dep);
+            el.setAttribute("material", `color: ${color}; roughness: 0.75`);
+            el.setAttribute("rotation", rot);
+            el.setAttribute("shadow", "cast: true; receive: true");
+            parent.appendChild(el);
+            return el;
+          };
+
+          const addSphere = (parent, pos, r, color) => {
+            const el = document.createElement("a-sphere");
+            if (podeComemorar) el.setAttribute("class", "clicavel");
+            el.setAttribute("position", pos);
+            el.setAttribute("radius", r);
+            el.setAttribute("material", `color: ${color}; roughness: 0.7`);
+            el.setAttribute("shadow", "cast: true; receive: true");
+            parent.appendChild(el);
+            return el;
+          };
+
+          // Pernas dobradas e sapatos
+          addBox(this.el, "-0.10 0.04 0.34", 0.11, 0.08, 0.21, "#24201e");
+          addBox(this.el, "0.10 0.04 0.34", 0.11, 0.08, 0.21, "#24201e");
+          addBox(this.el, "-0.10 0.27 0.28", 0.11, 0.42, 0.11, d.calca);
+          addBox(this.el, "0.10 0.27 0.28", 0.11, 0.42, 0.11, d.calca);
+          addBox(this.el, "-0.10 0.50 0.12", 0.12, 0.11, 0.36, d.calca);
+          addBox(this.el, "0.10 0.50 0.12", 0.12, 0.11, 0.36, d.calca);
+
+          // Tronco e pescoço
+          addBox(this.el, "0 0.80 -0.02", 0.36, 0.48, 0.2, d.camisa);
+          const pescoco = document.createElement("a-cylinder");
+          pescoco.setAttribute("position", "0 1.08 -0.02");
+          pescoco.setAttribute("radius", "0.055");
+          pescoco.setAttribute("height", "0.10");
+          pescoco.setAttribute("color", d.pele);
+          this.el.appendChild(pescoco);
+
+          // Cabeça
+          const cabeca = document.createElement("a-entity");
+          cabeca.setAttribute("position", "0 1.22 -0.01");
+          cabeca.setAttribute("rotation", `${d.olharCabeca.x} ${d.olharCabeca.y} ${d.olharCabeca.z}`);
+          addSphere(cabeca, "0 0 0", 0.135, d.pele);
+          if (d.cacheado) {
+            // Base volumosa + múltiplos cachinhos em relevo pelo topo, testa, laterais e nuca
+            addSphere(cabeca, "0 0.045 -0.025", 0.138, d.cabelo);
+            const cachos = [
+              // Topo e coroa
+              [0, 0.155, -0.01, 0.052],
+              [-0.065, 0.142, 0.015, 0.048],
+              [0.065, 0.142, 0.015, 0.048],
+              [-0.055, 0.138, -0.06, 0.05],
+              [0.055, 0.138, -0.06, 0.05],
+              [0, 0.135, -0.085, 0.05],
+              // Franja cacheada na testa
+              [-0.082, 0.098, 0.075, 0.044],
+              [-0.032, 0.112, 0.095, 0.045],
+              [0.026, 0.114, 0.092, 0.046],
+              [0.08, 0.096, 0.074, 0.044],
+              // Laterais
+              [-0.122, 0.065, 0.02, 0.046],
+              [0.122, 0.065, 0.02, 0.046],
+              [-0.125, 0.045, -0.045, 0.048],
+              [0.125, 0.045, -0.045, 0.048],
+              [-0.112, 0.005, -0.075, 0.044],
+              [0.112, 0.005, -0.075, 0.044],
+              // Nuca / parte de trás
+              [-0.068, 0.078, -0.11, 0.05],
+              [0.068, 0.078, -0.11, 0.05],
+              [0, 0.072, -0.125, 0.052],
+              [-0.052, 0.01, -0.118, 0.046],
+              [0.052, 0.01, -0.118, 0.046],
+              [0, 0.005, -0.128, 0.048]
+            ];
+            cachos.forEach(([cx, cy, cz, cr]) => {
+              addSphere(cabeca, `${cx} ${cy} ${cz}`, cr, d.cabelo);
+            });
+          } else {
+            addSphere(cabeca, "0 0.04 -0.025", 0.142, d.cabelo);
+          }
+          addSphere(cabeca, "-0.048 0.01 0.125", 0.014, "#1a1817");
+          addSphere(cabeca, "0.048 0.01 0.125", 0.014, "#1a1817");
+
+          if (d.oculos) {
+            addBox(cabeca, "-0.05 0.01 0.138", 0.06, 0.04, 0.01, "#1e1e22");
+            addBox(cabeca, "0.05 0.01 0.138", 0.06, 0.04, 0.01, "#1e1e22");
+            addBox(cabeca, "0 0.01 0.138", 0.04, 0.01, 0.01, "#1e1e22");
+          }
+          this.el.appendChild(cabeca);
+          this.cabeca = cabeca;
+          this.olharBaseX = THREE.MathUtils.degToRad(d.olharCabeca.x);
+
+          const corAntebraco = d.mangaLonga ? d.camisa : d.pele;
+
+          // Braço esquerdo (com pivô no ombro para levantar ao comemorar)
+          const bracoEsq = document.createElement("a-entity");
+          bracoEsq.setAttribute("position", "0.23 0.98 0");
+          addBox(bracoEsq, "0 -0.10 0.04", 0.09, 0.26, 0.09, d.camisa, "-15 0 0");
+          addBox(bracoEsq, "0 -0.20 0.24", 0.08, 0.08, 0.28, corAntebraco);
+          addSphere(bracoEsq, "0 -0.20 0.40", 0.042, d.pele);
+          this.el.appendChild(bracoEsq);
+          this.bracoEsq = bracoEsq;
+
+          // Braço direito (normal com pivô no ombro ou arremessando)
+          if (d.arremessando) {
+            const pivo = document.createElement("a-entity");
+            pivo.setAttribute("id", "pivo-braco-arremesso");
+            pivo.setAttribute("position", "-0.23 0.96 0.02");
+            pivo.setAttribute("rotation", "-25 -48 0");
+
+            addBox(pivo, "0 -0.10 0.08", 0.09, 0.24, 0.09, d.camisa, "-40 0 0");
+            addBox(pivo, "0 -0.02 0.26", 0.08, 0.08, 0.24, corAntebraco, "-35 0 0");
+            addSphere(pivo, "0 0.06 0.37", 0.042, d.pele);
+            this.el.appendChild(pivo);
+          } else {
+            const bracoDir = document.createElement("a-entity");
+            bracoDir.setAttribute("position", "-0.23 0.98 0");
+            addBox(bracoDir, "0 -0.10 0.04", 0.09, 0.26, 0.09, d.camisa, "-15 0 0");
+            addBox(bracoDir, "0 -0.20 0.24", 0.08, 0.08, 0.28, corAntebraco);
+            addSphere(bracoDir, "0 -0.20 0.40", 0.042, d.pele);
+            this.el.appendChild(bracoDir);
+            this.bracoDir = bracoDir;
+
+            this.el.addEventListener("click", (e) => {
+              e.stopPropagation();
+              this.comemorar = 2.4;
+            });
+          }
+        },
+        tick: function (t, dt) {
+          if (!this.bracoDir) return;
+          const delta = Math.min(dt / 1000, 0.05);
+          if (this.comemorar > 0) {
+            this.comemorar = Math.max(0, this.comemorar - delta);
+          }
+
+          const alvo = this.comemorar > 0 ? 1 : 0;
+          this.intensidade += (alvo - this.intensidade) * Math.min(1, delta * 9);
+
+          if (this.intensidade > 0.002) {
+            const aceno = Math.sin(t * 0.015) * 0.16 * this.intensidade;
+            this.bracoEsq.object3D.rotation.x = -2.05 * this.intensidade + aceno;
+            this.bracoDir.object3D.rotation.x = -2.05 * this.intensidade - aceno;
+            this.bracoEsq.object3D.rotation.z = 0.24 * this.intensidade;
+            this.bracoDir.object3D.rotation.z = -0.24 * this.intensidade;
+            this.cabeca.object3D.rotation.x = this.olharBaseX - 0.12 * this.intensidade;
+          } else if (alvo === 0) {
+            this.bracoEsq.object3D.rotation.set(0, 0, 0);
+            this.bracoDir.object3D.rotation.set(0, 0, 0);
+            this.cabeca.object3D.rotation.x = this.olharBaseX;
+          }
+        }
+      });
+      // Pessoa em pé (para os 6 visitantes do parque, atendente e cliente da van)
+      AFRAME.registerComponent("pessoa-em-pe", {
+        schema: {
+          pele: { type: "color", default: "#e5b894" },
+          cabelo: { type: "color", default: "#2b1d14" },
+          camisa: { type: "color", default: "#3b82f6" },
+          calca: { type: "color", default: "#1e293b" },
+          altura: { type: "number", default: 1.0 }
+        },
+        init: function () {
+          const d = this.data;
+          const s = d.altura;
+          this.el.setAttribute("scale", `${s} ${s} ${s}`);
+          this.comemorar = 0;
+          this.intensidade = 0;
+
+          const corpo = document.createElement("a-entity");
+          this.el.appendChild(corpo);
+          this.corpo = corpo;
+
+          const addBox = (parent, pos, w, h, dep, color, rot = "0 0 0") => {
+            const b = document.createElement("a-box");
+            b.setAttribute("class", "clicavel");
+            b.setAttribute("position", pos);
+            b.setAttribute("width", w);
+            b.setAttribute("height", h);
+            b.setAttribute("depth", dep);
+            b.setAttribute("material", `color: ${color}; roughness: 0.78`);
+            b.setAttribute("rotation", rot);
+            b.setAttribute("shadow", "cast: true; receive: true");
+            parent.appendChild(b);
+            return b;
+          };
+
+          // Sapatos e pernas
+          addBox(corpo, "-0.09 0.04 0.04", 0.11, 0.08, 0.22, "#1f2024");
+          addBox(corpo, "0.09 0.04 0.04", 0.11, 0.08, 0.22, "#1f2024");
+          addBox(corpo, "-0.09 0.45 0", 0.12, 0.76, 0.13, d.calca);
+          addBox(corpo, "0.09 0.45 0", 0.12, 0.76, 0.13, d.calca);
+
+          // Tronco
+          addBox(corpo, "0 1.09 0", 0.38, 0.54, 0.21, d.camisa);
+
+          // Braços com pivô nos ombros para levantar ao comemorar
+          const criarBraco = (xOmbro, rotZBase) => {
+            const pivo = document.createElement("a-entity");
+            pivo.setAttribute("position", `${xOmbro} 1.28 0`);
+            addBox(pivo, "0 -0.24 0.02", 0.1, 0.48, 0.1, d.camisa, `6 0 ${rotZBase}`);
+            const mao = document.createElement("a-sphere");
+            mao.setAttribute("class", "clicavel");
+            mao.setAttribute("position", "0 -0.49 0.04");
+            mao.setAttribute("radius", "0.045");
+            mao.setAttribute("color", d.pele);
+            pivo.appendChild(mao);
+            corpo.appendChild(pivo);
+            return pivo;
+          };
+          this.bracoDir = criarBraco(-0.25, 4);
+          this.bracoEsq = criarBraco(0.25, -4);
+
+          // Cabeça
+          const cabeca = document.createElement("a-sphere");
+          cabeca.setAttribute("class", "clicavel");
+          cabeca.setAttribute("position", "0 1.52 0");
+          cabeca.setAttribute("radius", "0.135");
+          cabeca.setAttribute("color", d.pele);
+          cabeca.setAttribute("shadow", "cast: true");
+          corpo.appendChild(cabeca);
+
+          const cabelo = document.createElement("a-sphere");
+          cabelo.setAttribute("class", "clicavel");
+          cabelo.setAttribute("position", "0 1.56 -0.02");
+          cabelo.setAttribute("radius", "0.142");
+          cabelo.setAttribute("color", d.cabelo);
+          corpo.appendChild(cabelo);
+
+          this.el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.comemorar = 2.4;
+          });
+        },
+        tick: function (t, dt) {
+          const delta = Math.min(dt / 1000, 0.05);
+          if (this.comemorar > 0) {
+            this.comemorar = Math.max(0, this.comemorar - delta);
+          }
+
+          const alvo = this.comemorar > 0 ? 1 : 0;
+          this.intensidade += (alvo - this.intensidade) * Math.min(1, delta * 9);
+
+          if (this.intensidade > 0.002) {
+            const aceno = Math.sin(t * 0.015) * 0.18 * this.intensidade;
+            this.bracoEsq.object3D.rotation.x = -2.85 * this.intensidade + aceno;
+            this.bracoDir.object3D.rotation.x = -2.85 * this.intensidade - aceno;
+            this.bracoEsq.object3D.rotation.z = 0.28 * this.intensidade;
+            this.bracoDir.object3D.rotation.z = -0.28 * this.intensidade;
+            this.corpo.object3D.position.y = Math.abs(Math.sin(t * 0.01)) * 0.14 * this.intensidade;
+          } else if (alvo === 0) {
+            this.bracoEsq.object3D.rotation.set(0, 0, 0);
+            this.bracoDir.object3D.rotation.set(0, 0, 0);
+            this.corpo.object3D.position.y = 0;
+          }
+        }
+      });
+
+      // Passarinhos e borboletas voando suavemente pelo parque
+      AFRAME.registerComponent("fauna-parque", {
+        init: function () {
+          this.borboletas = [];
+          this.passaros = [];
+
+          // 4 Borboletas coloridas voando perto das flores, arbustos e praça
+          const cfgBorboletas = [
+            { cx: 21.5, cz: -3.2, alt: 1.55, rx: 3.4, rz: 2.3, vel: 0.55, cor: "#facc15", fase: 0.4 },
+            { cx: 29.0, cz: 3.8, alt: 1.85, rx: 3.8, rz: 2.6, vel: 0.48, cor: "#38bdf8", fase: 2.1 },
+            { cx: 24.8, cz: 0.8, alt: 2.25, rx: 4.6, rz: 3.2, vel: 0.42, cor: "#fb923c", fase: 3.9 },
+            { cx: 35.5, cz: -2.0, alt: 1.65, rx: 3.2, rz: 2.5, vel: 0.52, cor: "#e879f9", fase: 5.2 }
+          ];
+
+          cfgBorboletas.forEach((b) => {
+            const root = document.createElement("a-entity");
+            const corpo = document.createElement("a-cylinder");
+            corpo.setAttribute("rotation", "90 0 0");
+            corpo.setAttribute("radius", "0.012");
+            corpo.setAttribute("height", "0.10");
+            corpo.setAttribute("color", "#1f2937");
+            root.appendChild(corpo);
+
+            const asaEsq = document.createElement("a-entity");
+            const asaEsqMesh = document.createElement("a-plane");
+            asaEsqMesh.setAttribute("position", "-0.065 0 0");
+            asaEsqMesh.setAttribute("rotation", "-90 0 0");
+            asaEsqMesh.setAttribute("width", "0.12");
+            asaEsqMesh.setAttribute("height", "0.11");
+            asaEsqMesh.setAttribute("material", `color: ${b.cor}; side: double; emissive: ${b.cor}; emissiveIntensity: 0.25`);
+            asaEsq.appendChild(asaEsqMesh);
+            root.appendChild(asaEsq);
+
+            const asaDir = document.createElement("a-entity");
+            const asaDirMesh = document.createElement("a-plane");
+            asaDirMesh.setAttribute("position", "0.065 0 0");
+            asaDirMesh.setAttribute("rotation", "-90 0 0");
+            asaDirMesh.setAttribute("width", "0.12");
+            asaDirMesh.setAttribute("height", "0.11");
+            asaDirMesh.setAttribute("material", `color: ${b.cor}; side: double; emissive: ${b.cor}; emissiveIntensity: 0.25`);
+            asaDir.appendChild(asaDirMesh);
+            root.appendChild(asaDir);
+
+            this.el.appendChild(root);
+            this.borboletas.push({ root, asaEsq, asaDir, ...b });
+          });
+
+          // 3 Passarinhos sobrevoando as copas das árvores do parque
+          const cfgPassaros = [
+            { cx: 26.5, cz: 0.5, alt: 5.4, rx: 9.5, rz: 6.8, vel: 0.36, cor: "#60a5fa", peito: "#f8fafc", fase: 0.0 },
+            { cx: 28.5, cz: -1.0, alt: 6.2, rx: 10.8, rz: 7.4, vel: -0.31, cor: "#f59e0b", peito: "#fef3c7", fase: 2.3 },
+            { cx: 24.0, cz: 1.5, alt: 4.8, rx: 7.8, rz: 5.8, vel: 0.41, cor: "#ef4444", peito: "#fee2e2", fase: 4.4 }
+          ];
+
+          cfgPassaros.forEach((p) => {
+            const root = document.createElement("a-entity");
+
+            const corpo = document.createElement("a-box");
+            corpo.setAttribute("width", "0.12");
+            corpo.setAttribute("height", "0.10");
+            corpo.setAttribute("depth", "0.26");
+            corpo.setAttribute("color", p.cor);
+            root.appendChild(corpo);
+
+            const peito = document.createElement("a-box");
+            peito.setAttribute("position", "0 -0.03 0.02");
+            peito.setAttribute("width", "0.11");
+            peito.setAttribute("height", "0.05");
+            peito.setAttribute("depth", "0.18");
+            peito.setAttribute("color", p.peito);
+            root.appendChild(peito);
+
+            const bico = document.createElement("a-cone");
+            bico.setAttribute("position", "0 0.01 0.17");
+            bico.setAttribute("rotation", "90 0 0");
+            bico.setAttribute("radius-bottom", "0.028");
+            bico.setAttribute("radius-top", "0.002");
+            bico.setAttribute("height", "0.09");
+            bico.setAttribute("color", "#facc15");
+            root.appendChild(bico);
+
+            const asaEsq = document.createElement("a-entity");
+            asaEsq.setAttribute("position", "-0.06 0.02 0");
+            const asaEsqBox = document.createElement("a-box");
+            asaEsqBox.setAttribute("position", "-0.16 0 0");
+            asaEsqBox.setAttribute("width", "0.32");
+            asaEsqBox.setAttribute("height", "0.02");
+            asaEsqBox.setAttribute("depth", "0.14");
+            asaEsqBox.setAttribute("color", p.cor);
+            asaEsq.appendChild(asaEsqBox);
+            root.appendChild(asaEsq);
+
+            const asaDir = document.createElement("a-entity");
+            asaDir.setAttribute("position", "0.06 0.02 0");
+            const asaDirBox = document.createElement("a-box");
+            asaDirBox.setAttribute("position", "0.16 0 0");
+            asaDirBox.setAttribute("width", "0.32");
+            asaDirBox.setAttribute("height", "0.02");
+            asaDirBox.setAttribute("depth", "0.14");
+            asaDirBox.setAttribute("color", p.cor);
+            asaDir.appendChild(asaDirBox);
+            root.appendChild(asaDir);
+
+            this.el.appendChild(root);
+            this.passaros.push({ root, asaEsq, asaDir, ...p });
+          });
+        },
+        tick: function (t) {
+          const s = t * 0.001;
+
+          // Anima borboletas (trajeto em figura-8 / curva suave + batida rápida das asas)
+          for (let i = 0; i < this.borboletas.length; i++) {
+            const b = this.borboletas[i];
+            const ang = s * b.vel + b.fase;
+            const x = b.cx + Math.cos(ang) * b.rx;
+            const z = b.cz + Math.sin(ang * 2) * (b.rz * 0.55);
+            const y = b.alt + Math.sin(s * 2.4 + b.fase) * 0.35;
+
+            const dx = -Math.sin(ang) * b.rx * b.vel;
+            const dz = Math.cos(ang * 2) * (b.rz * 0.55) * (b.vel * 2);
+
+            b.root.object3D.position.set(x, y, z);
+            b.root.object3D.rotation.y = Math.atan2(dx, dz);
+
+            const batida = Math.sin(s * 18 + b.fase) * 0.95;
+            b.asaEsq.object3D.rotation.z = batida;
+            b.asaDir.object3D.rotation.z = -batida;
+          }
+
+          // Anima passarinhos (voo circular amplo + batida de asas)
+          for (let i = 0; i < this.passaros.length; i++) {
+            const p = this.passaros[i];
+            const ang = s * p.vel + p.fase;
+            const x = p.cx + Math.cos(ang) * p.rx;
+            const z = p.cz + Math.sin(ang) * p.rz;
+            const y = p.alt + Math.sin(s * 1.3 + p.fase) * 0.45;
+
+            const dx = -Math.sin(ang) * p.rx * p.vel;
+            const dz = Math.cos(ang) * p.rz * p.vel;
+
+            p.root.object3D.position.set(x, y, z);
+            p.root.object3D.rotation.y = Math.atan2(dx, dz);
+
+            const batida = Math.sin(s * 10.5 + p.fase) * 0.68;
+            p.asaEsq.object3D.rotation.z = batida;
+            p.asaDir.object3D.rotation.z = -batida;
+          }
+        }
+      });
+
+      // Ventilador de parede com hélices girando e mochila vermelha pendurada balançando
+      AFRAME.registerComponent("ventilador-mochila", {
+        init: function () {
+          // Base na parede
+          const base = document.createElement("a-cylinder");
+          base.setAttribute("rotation", "0 0 90");
+          base.setAttribute("radius", "0.11");
+          base.setAttribute("height", "0.06");
+          base.setAttribute("color", "#2b303a");
+          this.el.appendChild(base);
+
+          const haste = document.createElement("a-cylinder");
+          haste.setAttribute("position", "-0.16 0 0");
+          haste.setAttribute("rotation", "0 0 90");
+          haste.setAttribute("radius", "0.025");
+          haste.setAttribute("height", "0.28");
+          haste.setAttribute("color", "#3d4452");
+          this.el.appendChild(haste);
+
+          // Motor e grade
+          const motor = document.createElement("a-cylinder");
+          motor.setAttribute("position", "-0.26 0 0");
+          motor.setAttribute("rotation", "0 0 90");
+          motor.setAttribute("radius", "0.08");
+          motor.setAttribute("height", "0.14");
+          motor.setAttribute("color", "#1f242d");
+          this.el.appendChild(motor);
+
+          const grade = document.createElement("a-torus");
+          grade.setAttribute("position", "-0.34 0 0");
+          grade.setAttribute("rotation", "0 90 0");
+          grade.setAttribute("radius", "0.34");
+          grade.setAttribute("radius-tubular", "0.014");
+          grade.setAttribute("color", "#262b33");
+          this.el.appendChild(grade);
+
+          // Hélices
+          this.helices = document.createElement("a-entity");
+          this.helices.setAttribute("position", "-0.33 0 0");
+          for (let i = 0; i < 3; i++) {
+            const pa = document.createElement("a-box");
+            pa.setAttribute("rotation", `${i * 120} 0 0`);
+            pa.setAttribute("position", "0 0 0");
+            pa.setAttribute("width", "0.015");
+            pa.setAttribute("height", "0.56");
+            pa.setAttribute("depth", "0.09");
+            pa.setAttribute("color", "#4b5563");
+            this.helices.appendChild(pa);
+          }
+          this.el.appendChild(this.helices);
+
+          // Mochila vermelha pendurada na haste do ventilador
+          this.mochila = document.createElement("a-entity");
+          this.mochila.setAttribute("position", "-0.20 -0.02 0");
+
+          const alca = document.createElement("a-torus");
+          alca.setAttribute("position", "0 -0.06 0");
+          alca.setAttribute("rotation", "0 90 0");
+          alca.setAttribute("radius", "0.08");
+          alca.setAttribute("radius-tubular", "0.014");
+          alca.setAttribute("color", "#1f2937");
+          this.mochila.appendChild(alca);
+
+          const corpo = document.createElement("a-box");
+          corpo.setAttribute("position", "0 -0.34 0");
+          corpo.setAttribute("width", "0.18");
+          corpo.setAttribute("height", "0.42");
+          corpo.setAttribute("depth", "0.30");
+          corpo.setAttribute("color", "#c82829");
+          corpo.setAttribute("shadow", "cast: true");
+          this.mochila.appendChild(corpo);
+
+          const bolso = document.createElement("a-box");
+          bolso.setAttribute("position", "-0.10 -0.40 0");
+          bolso.setAttribute("width", "0.05");
+          bolso.setAttribute("height", "0.20");
+          bolso.setAttribute("depth", "0.24");
+          bolso.setAttribute("color", "#a61c1d");
+          this.mochila.appendChild(bolso);
+
+          const ziper = document.createElement("a-box");
+          ziper.setAttribute("position", "-0.128 -0.32 0");
+          ziper.setAttribute("width", "0.01");
+          ziper.setAttribute("height", "0.015");
+          ziper.setAttribute("depth", "0.22");
+          ziper.setAttribute("color", "#e5e7eb");
+          this.mochila.appendChild(ziper);
+
+          const garrafa = document.createElement("a-cylinder");
+          garrafa.setAttribute("position", "0 -0.40 0.17");
+          garrafa.setAttribute("radius", "0.03");
+          garrafa.setAttribute("height", "0.16");
+          garrafa.setAttribute("color", "#38bdf8");
+          this.mochila.appendChild(garrafa);
+
+          this.el.appendChild(this.mochila);
+        },
+        tick: function (t) {
+          if (this.helices) {
+            this.helices.object3D.rotation.x = t * 0.012;
+          }
+          if (this.mochila) {
+            this.mochila.object3D.rotation.z = Math.sin(t * 0.0022) * 0.055;
+          }
+        }
+      });
+
+      // Animação do aluno de amarelo arremessando bolinhas de papel na lixeira
+      AFRAME.registerComponent("arremesso-papel", {
+        init: function () {
+          this.bolinha = document.createElement("a-dodecahedron");
+          this.bolinha.setAttribute("radius", "0.032");
+          this.bolinha.setAttribute("color", "#f7f5f0");
+          this.bolinha.setAttribute("position", "-0.78 1.15 0.42");
+          this.el.appendChild(this.bolinha);
+          this.tempo = 0;
+        },
+        tick: function (t, dt) {
+          const delta = Math.min(dt / 1000, 0.05);
+          this.tempo = (this.tempo + delta) % 3.6;
+
+          const pivo = document.getElementById("pivo-braco-arremesso");
+          const x0 = -0.78, y0 = 1.15, z0 = 0.42;
+          const x1 = -4.42, y1 = 0.44, z1 = -4.42;
+
+          if (this.tempo < 0.7) {
+            // Preparação do braço para trás
+            const k = this.tempo / 0.7;
+            if (pivo) pivo.object3D.rotation.x = THREE.MathUtils.degToRad(-25 - 45 * k);
+            this.bolinha.setAttribute("visible", "true");
+            this.bolinha.object3D.position.set(x0, y0 + 0.08 * k, z0);
+          } else if (this.tempo < 1.9) {
+            // Arremesso em parábola até a lixeira
+            const k = (this.tempo - 0.7) / 1.2;
+            if (pivo) {
+              const recuo = Math.max(0, 1 - k * 3.5);
+              pivo.object3D.rotation.x = THREE.MathUtils.degToRad(-25 + 40 * (1 - recuo) - 45 * recuo);
+            }
+            const x = x0 + (x1 - x0) * k;
+            const z = z0 + (z1 - z0) * k;
+            const y = y0 + (y1 - y0) * k + Math.sin(k * Math.PI) * 1.65;
+            this.bolinha.object3D.position.set(x, y, z);
+            this.bolinha.object3D.rotation.x += delta * 9;
+            this.bolinha.object3D.rotation.z += delta * 7;
+          } else {
+            // Pausa antes do próximo arremesso
+            if (pivo) pivo.object3D.rotation.x = THREE.MathUtils.degToRad(-25);
+            this.bolinha.setAttribute("visible", "false");
+          }
+        }
+      });
+
+      // Corredor 2 + Laboratório de Computadores (após o parque)
+      AFRAME.registerComponent("laboratorio-computadores", {
+        init: function () {
+          const addBox = (parent, pos, w, h, d, mat, cls = "") => {
+            const el = document.createElement("a-box");
+            if (cls) el.setAttribute("class", cls);
+            el.setAttribute("position", pos);
+            el.setAttribute("width", w);
+            el.setAttribute("height", h);
+            el.setAttribute("depth", d);
+            el.setAttribute("material", mat);
+            el.setAttribute("shadow", "cast: true; receive: true");
+            parent.appendChild(el);
+            return el;
+          };
+
+          // --- CORREDOR 2 (x = 44 a 52, z = -0.8 a 1.8) ---
+          addBox(this.el, "48 0 0.5", 8.2, 0.1, 2.6, "color: #cfd6de; roughness: 0.55");
+          addBox(this.el, "48 3.25 0.5", 8.2, 0.16, 2.6, "color: #dde3ea; roughness: 0.85");
+          addBox(this.el, "48 1.62 -0.8", 8.0, 3.2, 0.18, "color: #e4eaf0; roughness: 0.8");
+          addBox(this.el, "48 1.62 1.8", 8.0, 3.2, 0.18, "color: #e4eaf0; roughness: 0.8");
+          addBox(this.el, "48 1.25 -0.69", 7.8, 0.14, 0.02, "color: #2563eb; roughness: 0.5");
+          addBox(this.el, "48 1.25 1.69", 7.8, 0.14, 0.02, "color: #2563eb; roughness: 0.5");
+
+          // Placa de entrada
+          addBox(this.el, "44.05 2.75 0.5", 0.08, 0.44, 1.9, "color: #1e293b; roughness: 0.5");
+          const placaTxt = document.createElement("a-text");
+          placaTxt.setAttribute("value", "LABORATORIO DE COMPUTADORES");
+          placaTxt.setAttribute("align", "center");
+          placaTxt.setAttribute("color", "#7dd3fc");
+          placaTxt.setAttribute("width", "2.6");
+          placaTxt.setAttribute("position", "43.99 2.75 0.5");
+          placaTxt.setAttribute("rotation", "0 -90 0");
+          this.el.appendChild(placaTxt);
+
+          // Luzes frias do corredor 2
+          [46, 50].forEach((lx) => {
+            const led = document.createElement("a-box");
+            led.setAttribute("position", `${lx} 3.15 0.5`);
+            led.setAttribute("width", "1.4");
+            led.setAttribute("height", "0.05");
+            led.setAttribute("depth", "0.3");
+            led.setAttribute("material", "color: #e0f2fe; emissive: #93c5fd; emissiveIntensity: 0.9");
+            this.el.appendChild(led);
+          });
+          const luzCorr2 = document.createElement("a-light");
+          luzCorr2.setAttribute("type", "point");
+          luzCorr2.setAttribute("color", "#dbeafe");
+          luzCorr2.setAttribute("intensity", "0.55");
+          luzCorr2.setAttribute("distance", "12");
+          luzCorr2.setAttribute("position", "48 2.85 0.5");
+          this.el.appendChild(luzCorr2);
+
+          // --- SALA DO LABORATÓRIO (x = 52 a 66, z = -5.5 a 6.5) ---
+          addBox(this.el, "59 0 0.5", 14.2, 0.1, 12.2, "color: #d6dce3; roughness: 0.5");
+          addBox(this.el, "59 3.9 0.5", 14.2, 0.2, 12.2, "color: #cbd5e1; roughness: 0.9");
+
+          // Paredes do laboratório (com vão aberto na parede oeste x = 52, z = -0.2 a 1.2)
+          addBox(this.el, "52 1.9 -2.85", 0.24, 3.8, 5.3, "color: #e8edf2; roughness: 0.85");
+          addBox(this.el, "52 1.9 3.85", 0.24, 3.8, 5.3, "color: #e8edf2; roughness: 0.85");
+          addBox(this.el, "52 3.05 0.5", 0.24, 1.5, 1.4, "color: #e8edf2; roughness: 0.85");
+          // Parede leste (x = 66) com vão de porta na parte direita (z = 3.7 a 5.1)
+          addBox(this.el, "66 1.9 -0.95", 0.24, 3.8, 9.3, "color: #e2e8f0; roughness: 0.85");
+          addBox(this.el, "66 1.9 5.85", 0.24, 3.8, 1.5, "color: #e2e8f0; roughness: 0.85");
+          addBox(this.el, "66 3.1 4.4", 0.24, 1.4, 1.4, "color: #e2e8f0; roughness: 0.85");
+          addBox(this.el, "59 1.9 -5.5", 14.2, 3.8, 0.24, "color: #e8edf2; roughness: 0.85");
+          addBox(this.el, "59 1.9 6.5", 14.2, 3.8, 0.24, "color: #e8edf2; roughness: 0.85");
+
+          // Placa de saída acima da porta direita do laboratório
+          addBox(this.el, "65.84 2.66 4.4", 0.05, 0.26, 0.96, "color: #064e3b; roughness: 0.4");
+          const placaSaida = document.createElement("a-text");
+          placaSaida.setAttribute("value", "SAIDA • RUA");
+          placaSaida.setAttribute("align", "center");
+          placaSaida.setAttribute("color", "#6ee7b7");
+          placaSaida.setAttribute("width", "1.9");
+          placaSaida.setAttribute("position", "65.80 2.66 4.4");
+          placaSaida.setAttribute("rotation", "0 -90 0");
+          this.el.appendChild(placaSaida);
+
+          // Porta interativa do final direito do laboratório (clique ou tecla E)
+          const portaLab = document.createElement("a-entity");
+          portaLab.setAttribute("id", "porta-lab");
+          portaLab.setAttribute("position", "65.88 1.2 5.08");
+          portaLab.setAttribute("rotation", "0 180 0");
+          portaLab.setAttribute("porta-interativa", "chave: portaLabAberta; px: 65.9; pz: 4.4");
+
+          const folhaLab = document.createElement("a-box");
+          folhaLab.setAttribute("class", "clicavel");
+          folhaLab.setAttribute("position", "0.65 0 0");
+          folhaLab.setAttribute("width", "1.3");
+          folhaLab.setAttribute("height", "2.4");
+          folhaLab.setAttribute("depth", "0.08");
+          folhaLab.setAttribute("material", "color: #334155; roughness: 0.6");
+          folhaLab.setAttribute("shadow", "cast: true");
+          portaLab.appendChild(folhaLab);
+
+          const visorLab = document.createElement("a-box");
+          visorLab.setAttribute("class", "clicavel");
+          visorLab.setAttribute("position", "0.65 0.45 0");
+          visorLab.setAttribute("width", "0.52");
+          visorLab.setAttribute("height", "0.68");
+          visorLab.setAttribute("depth", "0.09");
+          visorLab.setAttribute("material", "color: #93c5fd; opacity: 0.38; transparent: true");
+          portaLab.appendChild(visorLab);
+
+          [0.07, -0.07].forEach((mz) => {
+            const macaneta = document.createElement("a-sphere");
+            macaneta.setAttribute("class", "clicavel");
+            macaneta.setAttribute("position", `1.12 -0.1 ${mz}`);
+            macaneta.setAttribute("radius", "0.045");
+            macaneta.setAttribute("material", "color: #cbd5e1; metalness: 0.7; roughness: 0.25");
+            portaLab.appendChild(macaneta);
+          });
+          this.el.appendChild(portaLab);
+
+          // Iluminação fria do laboratório
+          [55.5, 62.5].forEach((lx) => {
+            [-2.5, 3.5].forEach((lz) => {
+              const painel = document.createElement("a-box");
+              painel.setAttribute("position", `${lx} 3.78 ${lz}`);
+              painel.setAttribute("width", "1.8");
+              painel.setAttribute("height", "0.05");
+              painel.setAttribute("depth", "0.55");
+              painel.setAttribute("material", "color: #f0f9ff; emissive: #bae6fd; emissiveIntensity: 0.95");
+              this.el.appendChild(painel);
+            });
+          });
+          [
+            [56, 0.5],
+            [62.5, 0.5]
+          ].forEach(([lx, lz]) => {
+            const luzLab = document.createElement("a-light");
+            luzLab.setAttribute("type", "point");
+            luzLab.setAttribute("color", "#e0f2fe");
+            luzLab.setAttribute("intensity", "0.55");
+            luzLab.setAttribute("distance", "14");
+            luzLab.setAttribute("position", `${lx} 3.45 ${lz}`);
+            this.el.appendChild(luzLab);
+          });
+
+          // Quadro digital na parede leste (sem sobrepor a porta em z = 3.7..5.1)
+          addBox(this.el, "65.84 2.05 -0.9", 0.08, 1.85, 4.2, "color: #0f172a; roughness: 0.4");
+          addBox(this.el, "65.79 2.05 -0.9", 0.02, 1.68, 4.0, "color: #1e293b; emissive: #0ea5e9; emissiveIntensity: 0.22");
+          const txtQuadro = document.createElement("a-text");
+          txtQuadro.setAttribute("value", "LAB DE INFORMATICA\nAlgoritmos • Redes • 3D Web");
+          txtQuadro.setAttribute("align", "center");
+          txtQuadro.setAttribute("color", "#7dd3fc");
+          txtQuadro.setAttribute("width", "4.4");
+          txtQuadro.setAttribute("position", "65.76 2.08 -0.9");
+          txtQuadro.setAttribute("rotation", "0 -90 0");
+          this.el.appendChild(txtQuadro);
+
+          // Rack de servidor no canto nordeste do laboratório
+          const rack = document.createElement("a-entity");
+          rack.setAttribute("class", "obstaculo");
+          rack.setAttribute("position", "65.1 0.05 -4.6");
+          addBox(rack, "0 1.05 0", 0.85, 2.1, 0.85, "color: #0f172a; roughness: 0.55");
+          for (let i = 0; i < 6; i++) {
+            addBox(rack, "-0.43 0.35 0", 0.02, 0.16, 0.68, "color: #1e293b");
+            const led = document.createElement("a-box");
+            led.setAttribute("position", `-0.445 ${0.42 + i * 0.26} ${-0.22 + (i % 2) * 0.08}`);
+            led.setAttribute("width", "0.02");
+            led.setAttribute("height", "0.03");
+            led.setAttribute("depth", "0.04");
+            led.setAttribute(
+              "material",
+              `color: ${i % 2 === 0 ? "#22c55e" : "#38bdf8"}; emissive: ${i % 2 === 0 ? "#22c55e" : "#38bdf8"}; emissiveIntensity: 1`
+            );
+            rack.appendChild(led);
+          }
+          this.el.appendChild(rack);
+
+          // Texturas de telas de código para os monitores do laboratório
+          const telasPC = [0, 1, 2].map((modo) => {
+            const c = document.createElement("canvas");
+            c.width = 256;
+            c.height = 160;
+            const ctx = c.getContext("2d");
+            ctx.fillStyle = modo === 1 ? "#0b132b" : "#0f172a";
+            ctx.fillRect(0, 0, 256, 160);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(0, 0, 256, 20);
+            const cores = ["#38bdf8", "#4ade80", "#facc15", "#c084fc", "#e2e8f0"];
+            for (let i = 0; i < 9; i++) {
+              ctx.fillStyle = cores[(i + modo) % cores.length];
+              ctx.fillRect(14 + (i % 3) * 14, 30 + i * 13, 60 + ((i * 37 + modo * 29) % 120), 6);
+            }
+            return c.toDataURL("image/png");
+          });
+
+          // Mesa larga com 3 computadores lado a lado (Monitor + Gabinete ao lado, conforme sketch)
+          const criarMesaTripla = (x, z, seed) => {
+            const mesa = document.createElement("a-entity");
+            mesa.setAttribute("class", "obstaculo");
+            mesa.setAttribute("position", `${x} 0.05 ${z}`);
+            // Rotação -90 em Y faz os alunos ficarem voltados para o quadro digital (+X)
+            mesa.setAttribute("rotation", "0 -90 0");
+
+            // Tampo largo (3.4m) e pés metálicos nas extremidades
+            addBox(mesa, "0 0.74 0", 3.4, 0.06, 0.78, "color: #f1f5f9; roughness: 0.6");
+            addBox(mesa, "-1.62 0.37 -0.32", 0.06, 0.74, 0.06, "color: #334155");
+            addBox(mesa, "-1.62 0.37 0.32", 0.06, 0.74, 0.06, "color: #334155");
+            addBox(mesa, "1.62 0.37 -0.32", 0.06, 0.74, 0.06, "color: #334155");
+            addBox(mesa, "1.62 0.37 0.32", 0.06, 0.74, 0.06, "color: #334155");
+            // Travessa estrutural inferior
+            addBox(mesa, "0 0.68 -0.32", 3.24, 0.05, 0.04, "color: #475569");
+
+            // 3 conjuntos [Monitor + Gabinete à direita] lado a lado sobre a mesma mesa
+            const posicoesPC = [-1.08, 0.0, 1.08];
+            posicoesPC.forEach((cx, i) => {
+              const mx = cx - 0.15; // Monitor à esquerda do bloco
+              const gx = cx + 0.31; // Gabinete vertical logo à direita do monitor
+
+              // Suporte e tela do monitor
+              addBox(mesa, `${mx} 0.85 -0.14`, 0.055, 0.18, 0.05, "color: #1e293b");
+              addBox(mesa, `${mx} 0.78 -0.14`, 0.22, 0.02, 0.16, "color: #1e293b");
+              addBox(mesa, `${mx} 1.08 -0.14`, 0.56, 0.36, 0.04, "color: #0f172a");
+
+              const tela = document.createElement("a-plane");
+              tela.setAttribute("position", `${mx} 1.08 -0.118`);
+              tela.setAttribute("width", "0.51");
+              tela.setAttribute("height", "0.31");
+              tela.setAttribute("material", {
+                src: telasPC[(seed + i) % 3],
+                emissive: "#ffffff",
+                emissiveIntensity: 0.28
+              });
+              mesa.appendChild(tela);
+
+              // Gabinete torre ao lado do monitor com botão circular no canto superior esquerdo
+              addBox(mesa, `${gx} 1.01 -0.06`, 0.23, 0.48, 0.42, "color: #1e293b; roughness: 0.55");
+              const botaoPower = document.createElement("a-cylinder");
+              botaoPower.setAttribute("position", `${gx - 0.065} 1.18 0.155`);
+              botaoPower.setAttribute("rotation", "90 0 0");
+              botaoPower.setAttribute("radius", "0.022");
+              botaoPower.setAttribute("height", "0.015");
+              botaoPower.setAttribute("material", "color: #38bdf8; emissive: #38bdf8; emissiveIntensity: 0.9");
+              mesa.appendChild(botaoPower);
+
+              // Teclado e mouse em frente ao monitor
+              addBox(mesa, `${mx - 0.03} 0.78 0.15`, 0.38, 0.02, 0.14, "color: #334155");
+              addBox(mesa, `${mx + 0.24} 0.78 0.16`, 0.065, 0.022, 0.1, "color: #334155");
+
+              // Cadeira giratória em frente a cada monitor
+              addBox(mesa, `${mx} 0.45 0.52`, 0.42, 0.055, 0.4, "color: #1e293b");
+              addBox(mesa, `${mx} 0.74 0.70`, 0.4, 0.4, 0.05, "color: #1e293b");
+              addBox(mesa, `${mx} 0.22 0.52`, 0.055, 0.44, 0.055, "color: #475569");
+              addBox(mesa, `${mx} 0.03 0.52`, 0.4, 0.04, 0.4, "color: #334155");
+            });
+
+            this.el.appendChild(mesa);
+          };
+
+          // 4 fileiras de mesas para cada lado da sala (lado esquerdo z = -2.9 e lado direito z = 3.9)
+          const fileirasX = [54.4, 56.9, 59.4, 61.9];
+          fileirasX.forEach((fx, idx) => {
+            criarMesaTripla(fx, -2.9, idx);
+            criarMesaTripla(fx, 3.9, idx + 1);
+          });
+
+          // 6 pessoas sentadas em computadores variados pelo laboratório
+          const usuariosLab = [
+            { fx: 54.4, fz: -2.9, cx: -1.08, pele: "#f0c4a0", cabelo: "#2c1d14", camisa: "#2563eb", calca: "#1e293b", oculos: true, mangaLonga: true },
+            { fx: 56.9, fz: -2.9, cx: 1.08, pele: "#6e422b", cabelo: "#171515", camisa: "#10b981", calca: "#1f2937", oculos: false, mangaLonga: false },
+            { fx: 59.4, fz: -2.9, cx: 0.0, pele: "#e5b48c", cabelo: "#8c4a27", camisa: "#f43f5e", calca: "#334155", oculos: false, mangaLonga: true },
+            { fx: 54.4, fz: 3.9, cx: 0.0, pele: "#8d583a", cabelo: "#1c1917", camisa: "#eab308", calca: "#1e293b", oculos: true, mangaLonga: false },
+            { fx: 59.4, fz: 3.9, cx: -1.08, pele: "#f3ccb0", cabelo: "#4a3222", camisa: "#8b5cf6", calca: "#0f172a", oculos: false, mangaLonga: true },
+            { fx: 61.9, fz: 3.9, cx: 1.08, pele: "#c9926b", cabelo: "#261b14", camisa: "#0ea5e9", calca: "#273444", oculos: false, mangaLonga: false }
+          ];
+          usuariosLab.forEach((u) => {
+            const p = document.createElement("a-entity");
+            const mx = u.cx - 0.15;
+            p.setAttribute("position", `${u.fx - 0.54} 0.05 ${u.fz + mx}`);
+            p.setAttribute("rotation", "0 90 0");
+            p.setAttribute(
+              "pessoa-sentada",
+              `pele: ${u.pele}; cabelo: ${u.cabelo}; camisa: ${u.camisa}; calca: ${u.calca}; oculos: ${u.oculos}; mangaLonga: ${u.mangaLonga}`
+            );
+            this.el.appendChild(p);
+          });
+          // Ar-condicionado split
+          addBox(this.el, "59 3.25 6.26", 1.35, 0.34, 0.24, "color: #f8fafc; roughness: 0.4");
+          addBox(this.el, "59 3.12 6.13", 1.15, 0.04, 0.02, "color: #334155");
+        }
+      });
+
+      // Rua noturna na saída direita do laboratório com van de cachorro-quente iluminada
+      AFRAME.registerComponent("rua-noturna-hotdog", {
+        init: function () {
+          const addBox = (parent, pos, w, h, d, mat, cls = "", rot = "0 0 0") => {
+            const el = document.createElement("a-box");
+            if (cls) el.setAttribute("class", cls);
+            el.setAttribute("position", pos);
+            el.setAttribute("width", w);
+            el.setAttribute("height", h);
+            el.setAttribute("depth", d);
+            el.setAttribute("rotation", rot);
+            el.setAttribute("material", mat);
+            el.setAttribute("shadow", "cast: true; receive: true");
+            parent.appendChild(el);
+            return el;
+          };
+
+          // Calçada do lado do laboratório (x = 66 a 70.4)
+          addBox(this.el, "68.2 0.02 3", 4.4, 0.08, 44, "color: #4b4f59; roughness: 0.92");
+          addBox(this.el, "70.35 0.06 3", 0.16, 0.12, 44, "color: #6b707c; roughness: 0.85");
+
+          // Asfalto noturno (x = 70.4 a 80.0)
+          const asfalto = document.createElement("a-plane");
+          asfalto.setAttribute("position", "75.2 0.015 3");
+          asfalto.setAttribute("rotation", "-90 0 0");
+          asfalto.setAttribute("width", "9.6");
+          asfalto.setAttribute("height", "44");
+          asfalto.setAttribute("material", "color: #171920; roughness: 0.94");
+          asfalto.setAttribute("shadow", "receive: true");
+          this.el.appendChild(asfalto);
+
+          // Faixas amarelas no meio da rua
+          for (let z = -16; z <= 22; z += 4.2) {
+            const faixa = document.createElement("a-plane");
+            faixa.setAttribute("position", `75.2 0.025 ${z}`);
+            faixa.setAttribute("rotation", "-90 0 0");
+            faixa.setAttribute("width", "0.2");
+            faixa.setAttribute("height", "2.1");
+            faixa.setAttribute("color", "#eab308");
+            this.el.appendChild(faixa);
+          }
+
+          // Calçada oposta (x = 80.0 a 84.8)
+          addBox(this.el, "82.4 0.02 3", 4.8, 0.08, 44, "color: #454852; roughness: 0.92");
+          addBox(this.el, "80.05 0.06 3", 0.16, 0.12, 44, "color: #646975; roughness: 0.85");
+
+          // Postes de iluminação noturna ao longo da rua
+          [
+            [69.8, -5.5, 1],
+            [69.8, 11.5, 1],
+            [80.4, -1.0, -1],
+            [80.4, 10.5, -1]
+          ].forEach(([px, pz, dir], idx) => {
+            const poste = document.createElement("a-entity");
+            poste.setAttribute("position", `${px} 0 ${pz}`);
+
+            const haste = document.createElement("a-cylinder");
+            haste.setAttribute("class", "obstaculo");
+            haste.setAttribute("position", "0 2.5 0");
+            haste.setAttribute("radius", "0.08");
+            haste.setAttribute("height", "5.0");
+            haste.setAttribute("color", "#1f232b");
+            poste.appendChild(haste);
+
+            addBox(poste, `${dir * 0.45} 4.92 0`, 0.95, 0.08, 0.12, "color: #1f232b");
+
+            const lamp = document.createElement("a-box");
+            lamp.setAttribute("position", `${dir * 0.8} 4.84 0`);
+            lamp.setAttribute("width", "0.34");
+            lamp.setAttribute("height", "0.09");
+            lamp.setAttribute("depth", "0.2");
+            lamp.setAttribute("material", "color: #ffe7ad; emissive: #ffb74d; emissiveIntensity: 1");
+            poste.appendChild(lamp);
+
+            if (idx < 3) {
+              const luz = document.createElement("a-light");
+              luz.setAttribute("type", "point");
+              luz.setAttribute("color", "#ffd08a");
+              luz.setAttribute("intensity", "0.65");
+              luz.setAttribute("distance", "16");
+              luz.setAttribute("position", `${dir * 0.8} 4.4 0`);
+              poste.appendChild(luz);
+            }
+            this.el.appendChild(poste);
+          });
+
+          // Prédios noturnos do outro lado da rua e fechamento dos fundos
+          const prediosRua = [
+            { x: 88.5, z: -12, w: 7.5, h: 16, d: 9.5, cor: "#1a1d2b" },
+            { x: 88.8, z: -1, w: 8.0, h: 24, d: 10.0, cor: "#1f1d2e" },
+            { x: 88.5, z: 10, w: 7.6, h: 18, d: 9.5, cor: "#181c29" },
+            { x: 89.0, z: 20, w: 8.2, h: 14, d: 9.0, cor: "#211f30" },
+            { x: 75.5, z: -18.5, w: 20, h: 12, d: 4.5, cor: "#161925" },
+            { x: 75.5, z: 24.5, w: 20, h: 13, d: 4.5, cor: "#191c28" }
+          ];
+          prediosRua.forEach((p, i) => {
+            const box = document.createElement("a-box");
+            box.setAttribute("position", `${p.x} ${p.h / 2} ${p.z}`);
+            box.setAttribute("width", p.w);
+            box.setAttribute("height", p.h);
+            box.setAttribute("depth", p.d);
+            box.setAttribute("material", {
+              src: gerarTexturaPredio(p.cor, i + 25),
+              roughness: 0.92
+            });
+            this.el.appendChild(box);
+          });
+
+          // ==================== VAN DE CACHORRO-QUENTE À NOITE ====================
+          const van = document.createElement("a-entity");
+          van.setAttribute("class", "obstaculo");
+          van.setAttribute("position", "72.0 0.02 4.4");
+
+          // Chassi e carroceria principal (comprimento no eixo Z = 5.0m, largura X = 2.15m)
+          addBox(van, "0 0.42 0", 2.18, 0.24, 5.1, "color: #1f2937; roughness: 0.7");
+          // Parte inferior vermelha retrô
+          addBox(van, "0 0.98 0.35", 2.14, 0.92, 3.85, "color: #dc2626; roughness: 0.55");
+          // Faixa amarela central
+          addBox(van, "0 1.48 0.35", 2.16, 0.14, 3.86, "color: #facc15; roughness: 0.45");
+          // Parte superior creme (com abertura de atendimento na lateral oeste -X)
+          addBox(van, "0.97 2.02 0.35", 0.2, 0.96, 3.85, "color: #fef3c7; roughness: 0.6"); // parede direita
+          addBox(van, "0 2.02 2.18", 2.14, 0.96, 0.2, "color: #fef3c7; roughness: 0.6"); // traseira
+          addBox(van, "0 2.02 -1.48", 2.14, 0.96, 0.2, "color: #fef3c7; roughness: 0.6"); // divisória cabine
+          addBox(van, "-0.97 2.02 -1.05", 0.2, 0.96, 0.85, "color: #fef3c7; roughness: 0.6"); // pilar frente janela
+          addBox(van, "-0.97 2.02 1.82", 0.2, 0.96, 0.82, "color: #fef3c7; roughness: 0.6"); // pilar trás janela
+          addBox(van, "-0.97 2.42 0.38", 0.2, 0.22, 2.25, "color: #fef3c7; roughness: 0.6"); // topo janela
+          // Teto da van
+          addBox(van, "0 2.55 0.05", 2.22, 0.14, 4.65, "color: #fffbeb; roughness: 0.6");
+
+          // Cabine dianteira (voltada para -Z)
+          addBox(van, "0 0.98 -2.02", 2.08, 0.92, 0.98, "color: #dc2626; roughness: 0.55");
+          addBox(van, "0 1.92 -1.96", 2.04, 0.95, 0.88, "color: #fef3c7; roughness: 0.6");
+          // Para-brisa e janelas da cabine
+          addBox(van, "0 1.94 -2.41", 1.72, 0.62, 0.04, "color: #0f172a; metalness: 0.4; roughness: 0.2");
+          // Faróis dianteiros acesos e lanternas traseiras
+          [-0.72, 0.72].forEach((fx) => {
+            addBox(van, `${fx} 0.92 -2.52`, 0.34, 0.2, 0.05, "color: #fef08a; emissive: #fde047; emissiveIntensity: 1");
+            addBox(van, `${fx} 0.92 2.29`, 0.34, 0.2, 0.05, "color: #f87171; emissive: #ef4444; emissiveIntensity: 0.9");
+          });
+          // Para-choques cromados
+          addBox(van, "0 0.50 -2.55", 2.2, 0.16, 0.14, "color: #cbd5e1; metalness: 0.6; roughness: 0.3");
+          addBox(van, "0 0.50 2.34", 2.2, 0.16, 0.14, "color: #cbd5e1; metalness: 0.6; roughness: 0.3");
+
+          // 4 Rodas com calotas
+          [
+            [-1.06, -1.65],
+            [1.06, -1.65],
+            [-1.06, 1.45],
+            [1.06, 1.45]
+          ].forEach(([rx, rz]) => {
+            const pneu = document.createElement("a-cylinder");
+            pneu.setAttribute("position", `${rx} 0.38 ${rz}`);
+            pneu.setAttribute("rotation", "0 0 90");
+            pneu.setAttribute("radius", "0.38");
+            pneu.setAttribute("height", "0.26");
+            pneu.setAttribute("color", "#111827");
+            van.appendChild(pneu);
+
+            const calota = document.createElement("a-cylinder");
+            calota.setAttribute("position", `${rx + (rx < 0 ? -0.135 : 0.135)} 0.38 ${rz}`);
+            calota.setAttribute("rotation", "0 0 90");
+            calota.setAttribute("radius", "0.20");
+            calota.setAttribute("height", "0.02");
+            calota.setAttribute("color", "#cbd5e1");
+            van.appendChild(calota);
+          });
+
+          // Toldo listrado vermelho e branco sobre a janela de atendimento (-X)
+          for (let i = 0; i < 7; i++) {
+            addBox(
+              van,
+              `-1.36 2.38 ${-0.66 + i * 0.34}`,
+              0.78,
+              0.05,
+              0.34,
+              `color: ${i % 2 === 0 ? "#dc2626" : "#ffffff"}; roughness: 0.7`,
+              "",
+              "0 0 22"
+            );
+          }
+
+          // Balcão de atendimento externo + condimentos e bandeja de cachorro-quente
+          addBox(van, "-1.22 1.44 0.38", 0.44, 0.06, 2.15, "color: #e2e8f0; roughness: 0.4");
+          // Frascos de Ketchup, Mostarda e Maionese
+          const criarBisnaga = (zPos, cor) => {
+            const b = document.createElement("a-cylinder");
+            b.setAttribute("position", `-1.28 1.56 ${zPos}`);
+            b.setAttribute("radius", "0.035");
+            b.setAttribute("height", "0.18");
+            b.setAttribute("color", cor);
+            van.appendChild(b);
+            const bico = document.createElement("a-cone");
+            bico.setAttribute("position", `-1.28 1.67 ${zPos}`);
+            bico.setAttribute("radius-bottom", "0.028");
+            bico.setAttribute("radius-top", "0.004");
+            bico.setAttribute("height", "0.05");
+            bico.setAttribute("color", cor);
+            van.appendChild(bico);
+          };
+          criarBisnaga(-0.32, "#ef4444");
+          criarBisnaga(-0.18, "#facc15");
+          criarBisnaga(-0.04, "#f8fafc");
+
+          // Bandeja com 2 hot-dogs prontos no balcão
+          addBox(van, "-1.18 1.48 0.55", 0.24, 0.02, 0.42, "color: #94a3b8");
+          [0.44, 0.66].forEach((hz) => {
+            addBox(van, `-1.18 1.52 ${hz}`, 0.16, 0.06, 0.09, "color: #d99b52");
+            const salsicha = document.createElement("a-cylinder");
+            salsicha.setAttribute("position", `-1.18 1.55 ${hz}`);
+            salsicha.setAttribute("rotation", "0 0 90");
+            salsicha.setAttribute("radius", "0.022");
+            salsicha.setAttribute("height", "0.20");
+            salsicha.setAttribute("color", "#b93829");
+            van.appendChild(salsicha);
+          });
+
+          // Atendente dentro da van olhando para a calçada (-X)
+          const atendente = document.createElement("a-entity");
+          atendente.setAttribute("position", "-0.22 0.55 0.35");
+          atendente.setAttribute("rotation", "0 -90 0");
+          atendente.setAttribute("pessoa-em-pe", "pele: #e0ae86; cabelo: #29201a; camisa: #ffffff; calca: #1e293b; altura: 0.96");
+          const bone = document.createElement("a-cylinder");
+          bone.setAttribute("position", "0 1.62 0");
+          bone.setAttribute("radius", "0.145");
+          bone.setAttribute("height", "0.07");
+          bone.setAttribute("color", "#dc2626");
+          atendente.appendChild(bone);
+          van.appendChild(atendente);
+
+          // Luz interna acolhedora da van iluminando a janela e a calçada
+          const luzVan = document.createElement("a-light");
+          luzVan.setAttribute("type", "point");
+          luzVan.setAttribute("color", "#ffe4a3");
+          luzVan.setAttribute("intensity", "1.1");
+          luzVan.setAttribute("distance", "12");
+          luzVan.setAttribute("position", "-0.9 2.05 0.38");
+          van.appendChild(luzVan);
+
+          // Letreiro luminoso no teto + Cachorro-Quente 3D gigante
+          addBox(van, "-0.55 2.94 0.38", 0.14, 0.62, 2.75, "color: #1e1b4b; roughness: 0.35");
+          addBox(van, "-0.63 2.94 0.38", 0.02, 0.52, 2.62, "color: #7f1d1d; emissive: #dc2626; emissiveIntensity: 0.55");
+          const txtLetreiro = document.createElement("a-text");
+          txtLetreiro.setAttribute("value", "HOT DOG DO ZE\nABERTO A NOITE TODA");
+          txtLetreiro.setAttribute("align", "center");
+          txtLetreiro.setAttribute("color", "#fde047");
+          txtLetreiro.setAttribute("width", "3.2");
+          txtLetreiro.setAttribute("position", "-0.65 2.95 0.38");
+          txtLetreiro.setAttribute("rotation", "0 -90 0");
+          van.appendChild(txtLetreiro);
+
+          // Hot-Dog gigante no topo da van
+          const hotdogTopo = document.createElement("a-entity");
+          hotdogTopo.setAttribute("position", "0.25 2.86 0.38");
+          const paoEsq = document.createElement("a-cylinder");
+          paoEsq.setAttribute("position", "-0.12 0 0");
+          paoEsq.setAttribute("rotation", "90 0 0");
+          paoEsq.setAttribute("radius", "0.18");
+          paoEsq.setAttribute("height", "1.45");
+          paoEsq.setAttribute("color", "#e0a458");
+          hotdogTopo.appendChild(paoEsq);
+
+          const paoDir = document.createElement("a-cylinder");
+          paoDir.setAttribute("position", "0.12 0 0");
+          paoDir.setAttribute("rotation", "90 0 0");
+          paoDir.setAttribute("radius", "0.18");
+          paoDir.setAttribute("height", "1.45");
+          paoDir.setAttribute("color", "#e0a458");
+          hotdogTopo.appendChild(paoDir);
+
+          const salsichaGig = document.createElement("a-cylinder");
+          salsichaGig.setAttribute("position", "0 0.11 0");
+          salsichaGig.setAttribute("rotation", "90 0 0");
+          salsichaGig.setAttribute("radius", "0.12");
+          salsichaGig.setAttribute("height", "1.78");
+          salsichaGig.setAttribute("color", "#b93829");
+          hotdogTopo.appendChild(salsichaGig);
+
+          const mostardaGig = document.createElement("a-box");
+          mostardaGig.setAttribute("position", "0 0.24 0");
+          mostardaGig.setAttribute("width", "0.05");
+          mostardaGig.setAttribute("height", "0.03");
+          mostardaGig.setAttribute("depth", "1.42");
+          mostardaGig.setAttribute("material", "color: #facc15; emissive: #facc15; emissiveIntensity: 0.45");
+          hotdogTopo.appendChild(mostardaGig);
+          van.appendChild(hotdogTopo);
+
+          this.el.appendChild(van);
+
+          // Mesinha bistrô na calçada perto da van + cliente noturno
+          const mesaBistro = document.createElement("a-entity");
+          mesaBistro.setAttribute("class", "obstaculo");
+          mesaBistro.setAttribute("position", "68.5 0.06 1.6");
+          const peBistro = document.createElement("a-cylinder");
+          peBistro.setAttribute("position", "0 0.52 0");
+          peBistro.setAttribute("radius", "0.04");
+          peBistro.setAttribute("height", "1.04");
+          peBistro.setAttribute("color", "#1f2937");
+          mesaBistro.appendChild(peBistro);
+          const tampoBistro = document.createElement("a-cylinder");
+          tampoBistro.setAttribute("position", "0 1.05 0");
+          tampoBistro.setAttribute("radius", "0.42");
+          tampoBistro.setAttribute("height", "0.04");
+          tampoBistro.setAttribute("color", "#f8fafc");
+          mesaBistro.appendChild(tampoBistro);
+          this.el.appendChild(mesaBistro);
+
+          const clienteRua = document.createElement("a-entity");
+          clienteRua.setAttribute("class", "obstaculo");
+          clienteRua.setAttribute("position", "69.5 0.06 5.5");
+          clienteRua.setAttribute("rotation", "0 110 0");
+          clienteRua.setAttribute("pessoa-em-pe", "pele: #f0c29e; cabelo: #3a2314; camisa: #f97316; calca: #1e293b; altura: 1.0");
+          this.el.appendChild(clienteRua);
+
+          // ==================== GRUPINHO DE 5 AMIGOS COMENDO E CONVERSANDO ====================
+          this.animacoesAmigos = [];
+          const centroX = 68.45;
+          const centroZ = 8.45;
+
+          // Mesinha bistrô central do grupinho com refrigerante e guardanapos
+          const mesaAmigos = document.createElement("a-entity");
+          mesaAmigos.setAttribute("class", "obstaculo");
+          mesaAmigos.setAttribute("position", `${centroX} 0.06 ${centroZ}`);
+          const peMesaA = document.createElement("a-cylinder");
+          peMesaA.setAttribute("position", "0 0.52 0");
+          peMesaA.setAttribute("radius", "0.04");
+          peMesaA.setAttribute("height", "1.04");
+          peMesaA.setAttribute("color", "#1f2937");
+          mesaAmigos.appendChild(peMesaA);
+          const tampoMesaA = document.createElement("a-cylinder");
+          tampoMesaA.setAttribute("position", "0 1.05 0");
+          tampoMesaA.setAttribute("radius", "0.44");
+          tampoMesaA.setAttribute("height", "0.04");
+          tampoMesaA.setAttribute("color", "#f8fafc");
+          mesaAmigos.appendChild(tampoMesaA);
+          // Guardanapeira e bisnaga na mesinha
+          addBox(mesaAmigos, "-0.12 1.12 0.06", 0.12, 0.10, 0.08, "color: #e2e8f0");
+          const lataMesa = document.createElement("a-cylinder");
+          lataMesa.setAttribute("position", "0.14 1.13 -0.08");
+          lataMesa.setAttribute("radius", "0.032");
+          lataMesa.setAttribute("height", "0.12");
+          lataMesa.setAttribute("color", "#dc2626");
+          mesaAmigos.appendChild(lataMesa);
+          this.el.appendChild(mesaAmigos);
+
+          const criarJovemGrupo = (cfg, idx) => {
+            const ang = (idx / 5) * Math.PI * 2 + 0.35;
+            const raio = 1.08;
+            const jx = centroX + Math.cos(ang) * raio;
+            const jz = centroZ + Math.sin(ang) * raio;
+            // Rotação em Y para encarar o centro da rodinha
+            const rotY = THREE.MathUtils.radToDeg(Math.atan2(centroX - jx, centroZ - jz));
+
+            const jovem = document.createElement("a-entity");
+            jovem.setAttribute("class", "obstaculo");
+            jovem.setAttribute("position", `${jx} 0.06 ${jz}`);
+            jovem.setAttribute("rotation", `0 ${rotY} 0`);
+            jovem.setAttribute("scale", `${cfg.altura} ${cfg.altura} ${cfg.altura}`);
+
+            const corpoJovem = document.createElement("a-entity");
+            jovem.appendChild(corpoJovem);
+
+            // Sapatos e pernas
+            addBox(corpoJovem, "-0.09 0.04 0.04", 0.11, 0.08, 0.22, "color: #18181b; roughness: 0.8", "clicavel");
+            addBox(corpoJovem, "0.09 0.04 0.04", 0.11, 0.08, 0.22, "color: #18181b; roughness: 0.8", "clicavel");
+            addBox(corpoJovem, "-0.09 0.45 0", 0.12, 0.76, 0.13, `color: ${cfg.calca}; roughness: 0.85`, "clicavel");
+            addBox(corpoJovem, "0.09 0.45 0", 0.12, 0.76, 0.13, `color: ${cfg.calca}; roughness: 0.85`, "clicavel");
+
+            // Tronco
+            addBox(corpoJovem, "0 1.09 0", cfg.menina ? 0.34 : 0.38, 0.54, 0.20, `color: ${cfg.camisa}; roughness: 0.78`, "clicavel");
+
+            // Cabeça com animação suave de conversa
+            const cabecaWrap = document.createElement("a-entity");
+            cabecaWrap.setAttribute("position", "0 1.52 0");
+
+            const cabeca = document.createElement("a-sphere");
+            cabeca.setAttribute("class", "clicavel");
+            cabeca.setAttribute("radius", "0.132");
+            cabeca.setAttribute("color", cfg.pele);
+            cabeca.setAttribute("shadow", "cast: true");
+            cabecaWrap.appendChild(cabeca);
+
+            // Olhos voltados para frente (+Z)
+            [-0.044, 0.044].forEach((ox) => {
+              const olho = document.createElement("a-sphere");
+              olho.setAttribute("position", `${ox} 0.015 0.122`);
+              olho.setAttribute("radius", "0.013");
+              olho.setAttribute("color", "#1a1817");
+              cabecaWrap.appendChild(olho);
+            });
+
+            // Cabelo (menina loira com cabelo comprido caindo nos ombros)
+            const topoCabelo = document.createElement("a-sphere");
+            topoCabelo.setAttribute("class", "clicavel");
+            topoCabelo.setAttribute("position", "0 0.045 -0.02");
+            topoCabelo.setAttribute("radius", "0.142");
+            topoCabelo.setAttribute("color", cfg.cabelo);
+            cabecaWrap.appendChild(topoCabelo);
+
+            if (cfg.menina) {
+              // Cabelo loiro comprido atrás e nas laterais
+              addBox(cabecaWrap, "0 -0.13 -0.095", 0.27, 0.34, 0.10, `color: ${cfg.cabelo}; roughness: 0.7`, "clicavel");
+              addBox(cabecaWrap, "-0.125 -0.10 -0.01", 0.065, 0.28, 0.12, `color: ${cfg.cabelo}; roughness: 0.7`, "clicavel");
+              addBox(cabecaWrap, "0.125 -0.10 -0.01", 0.065, 0.28, 0.12, `color: ${cfg.cabelo}; roughness: 0.7`, "clicavel");
+            } else if (cfg.bone) {
+              // Boné estiloso
+              const copaBone = document.createElement("a-cylinder");
+              copaBone.setAttribute("class", "clicavel");
+              copaBone.setAttribute("position", "0 0.10 -0.01");
+              copaBone.setAttribute("radius", "0.145");
+              copaBone.setAttribute("height", "0.08");
+              copaBone.setAttribute("color", cfg.bone);
+              cabecaWrap.appendChild(copaBone);
+              addBox(cabecaWrap, "0 0.07 0.12", 0.18, 0.02, 0.14, `color: ${cfg.bone}; roughness: 0.6`, "clicavel");
+            }
+            corpoJovem.appendChild(cabecaWrap);
+
+            // Braço esquerdo (gesticulando ou segurando refrigerante)
+            const bracoEsq = document.createElement("a-entity");
+            bracoEsq.setAttribute("position", "0.24 1.28 0");
+            addBox(bracoEsq, "0 -0.16 0.05", 0.095, 0.34, 0.095, `color: ${cfg.camisa}; roughness: 0.78`, "clicavel", "-25 0 0");
+            addBox(bracoEsq, "0 -0.27 0.20", 0.08, 0.08, 0.22, `color: ${cfg.pele}; roughness: 0.75`, "clicavel");
+            if (cfg.itemEsq === "refri") {
+              const copo = document.createElement("a-cylinder");
+              copo.setAttribute("position", "0 -0.22 0.31");
+              copo.setAttribute("radius", "0.036");
+              copo.setAttribute("height", "0.13");
+              copo.setAttribute("color", "#ef4444");
+              bracoEsq.appendChild(copo);
+              const canudo = document.createElement("a-cylinder");
+              canudo.setAttribute("position", "0 -0.13 0.31");
+              canudo.setAttribute("radius", "0.005");
+              canudo.setAttribute("height", "0.08");
+              canudo.setAttribute("color", "#ffffff");
+              bracoEsq.appendChild(canudo);
+            }
+            corpoJovem.appendChild(bracoEsq);
+
+            // Braço direito (segurando cachorro-quente e levando à boca / conversando)
+            const bracoDir = document.createElement("a-entity");
+            bracoDir.setAttribute("position", "-0.24 1.28 0");
+            addBox(bracoDir, "0 -0.16 0.06", 0.095, 0.34, 0.095, `color: ${cfg.camisa}; roughness: 0.78`, "clicavel", "-35 0 0");
+            addBox(bracoDir, "0.04 -0.23 0.23", 0.08, 0.08, 0.24, `color: ${cfg.pele}; roughness: 0.75`, "clicavel", "0 18 0");
+
+            if (cfg.itemDir === "hotdog") {
+              const hd = document.createElement("a-entity");
+              hd.setAttribute("position", "0.09 -0.21 0.35");
+              hd.setAttribute("rotation", "0 75 12");
+              addBox(hd, "0 0 0", 0.17, 0.055, 0.075, "color: #e0a458; roughness: 0.8");
+              const salsicha = document.createElement("a-cylinder");
+              salsicha.setAttribute("position", "0 0.025 0");
+              salsicha.setAttribute("rotation", "0 0 90");
+              salsicha.setAttribute("radius", "0.02");
+              salsicha.setAttribute("height", "0.21");
+              salsicha.setAttribute("color", "#b93829");
+              hd.appendChild(salsicha);
+              addBox(hd, "0 0.048 0", 0.15, 0.01, 0.014, "color: #facc15");
+              bracoDir.appendChild(hd);
+            }
+            corpoJovem.appendChild(bracoDir);
+
+            this.el.appendChild(jovem);
+            const animObj = {
+              corpo: corpoJovem,
+              cabeca: cabecaWrap,
+              bracoDir: bracoDir,
+              bracoEsq: bracoEsq,
+              fase: idx * 1.35,
+              comendo: cfg.itemDir === "hotdog",
+              comemorar: 0,
+              intensidade: 0
+            };
+            jovem.addEventListener("click", (e) => {
+              e.stopPropagation();
+              animObj.comemorar = 2.4;
+            });
+            this.animacoesAmigos.push(animObj);
+          };
+
+          // 5 jovens: 1 menina loira + 4 rapazes
+          const jovens = [
+            { menina: true, pele: "#f5cfb2", cabelo: "#f2d06b", camisa: "#ec4899", calca: "#334e7b", altura: 0.96, itemDir: "hotdog", itemEsq: "nenhum" },
+            { menina: false, pele: "#e0b088", cabelo: "#3b2618", camisa: "#2563eb", calca: "#1e293b", altura: 1.03, itemDir: "hotdog", itemEsq: "refri" },
+            { menina: false, pele: "#6b4029", cabelo: "#171515", camisa: "#10b981", calca: "#111827", altura: 1.04, bone: "#facc15", itemDir: "nenhum", itemEsq: "refri" },
+            { menina: false, pele: "#f0c4a0", cabelo: "#4a3120", camisa: "#dc2626", calca: "#334155", altura: 1.01, itemDir: "hotdog", itemEsq: "nenhum" },
+            { menina: false, pele: "#b8825c", cabelo: "#1c1917", camisa: "#f59e0b", calca: "#1f2937", altura: 1.02, itemDir: "hotdog", itemEsq: "refri" }
+          ];
+          jovens.forEach((cfg, i) => criarJovemGrupo(cfg, i));
+        },
+        tick: function (t, dt) {
+          if (!this.animacoesAmigos) return;
+          const s = t * 0.001;
+          const delta = Math.min(dt / 1000, 0.05);
+          for (let i = 0; i < this.animacoesAmigos.length; i++) {
+            const a = this.animacoesAmigos[i];
+
+            if (a.comemorar > 0) {
+              a.comemorar = Math.max(0, a.comemorar - delta);
+            }
+            const alvo = a.comemorar > 0 ? 1 : 0;
+            a.intensidade += (alvo - a.intensidade) * Math.min(1, delta * 9);
+
+            // Movimento base de conversa e alimentação
+            const baseCabecaY = Math.sin(s * 1.4 + a.fase) * 0.22;
+            const baseCabecaX = Math.sin(s * 2.6 + a.fase) * 0.06;
+            const baseDirX = a.comendo
+              ? -Math.max(0, Math.sin(s * 0.95 + a.fase)) * 0.62
+              : -0.15 + Math.sin(s * 2.4 + a.fase) * 0.18;
+            const baseEsqX = Math.sin(s * 1.9 + a.fase + 1.2) * 0.14;
+
+            if (a.intensidade > 0.002) {
+              const k = a.intensidade;
+              const aceno = Math.sin(s * 15 + a.fase) * 0.18 * k;
+              a.cabeca.object3D.rotation.y = baseCabecaY * (1 - k);
+              a.cabeca.object3D.rotation.x = baseCabecaX * (1 - k) - 0.12 * k;
+              a.bracoDir.object3D.rotation.x = baseDirX * (1 - k) + (-2.45 - aceno) * k;
+              a.bracoEsq.object3D.rotation.x = baseEsqX * (1 - k) + (-2.45 + aceno) * k;
+              a.bracoDir.object3D.rotation.z = -0.26 * k;
+              a.bracoEsq.object3D.rotation.z = 0.26 * k;
+              a.corpo.object3D.position.y = Math.abs(Math.sin(s * 10 + a.fase)) * 0.13 * k;
+            } else {
+              a.cabeca.object3D.rotation.y = baseCabecaY;
+              a.cabeca.object3D.rotation.x = baseCabecaX;
+              a.bracoDir.object3D.rotation.set(baseDirX, 0, 0);
+              a.bracoEsq.object3D.rotation.set(baseEsqX, 0, 0);
+              a.corpo.object3D.position.y = 0;
+            }
+          }
+        }
+      });
+
+      // Céu panorâmico dividido: metade entardecer (Oeste / -X) e metade noite estrelada com lua (Leste / +X)
+      AFRAME.registerComponent("ceu-metade-noite", {
+        init: function () {
+          const canvas = document.createElement("canvas");
+          canvas.width = 2048;
+          canvas.height = 1024;
+          const ctx = canvas.getContext("2d");
+
+          const lerp = (a, b, t) => a + (b - a) * t;
+          const lerpCor = (c1, c2, t) => [
+            Math.round(lerp(c1[0], c2[0], t)),
+            Math.round(lerp(c1[1], c2[1], t)),
+            Math.round(lerp(c1[2], c2[2], t))
+          ];
+
+          // Paleta Entardecer (Oeste) vs Noite (Leste)
+          const entardecer = {
+            zenite: [34, 29, 64],
+            meio: [148, 72, 92],
+            horizonte: [236, 136, 78],
+            chao: [58, 36, 36]
+          };
+          const noite = {
+            zenite: [5, 8, 20],
+            meio: [10, 16, 38],
+            horizonte: [18, 26, 54],
+            chao: [8, 10, 18]
+          };
+
+          // Pinta coluna por coluna com transição suave sem costura (u=0 e u=1 = Leste/Noite, u=0.5 = Oeste/Entardecer)
+          const passo = 4;
+          for (let x = 0; x < canvas.width; x += passo) {
+            const u = x / canvas.width;
+            // fatorNoite: 1 no Leste (+X), 0 no Oeste (-X)
+            const c = Math.cos(u * Math.PI * 2);
+            const fatorNoite = Math.min(1, Math.max(0, 0.5 + c * 0.65));
+
+            const corZenite = lerpCor(entardecer.zenite, noite.zenite, fatorNoite);
+            const corMeio = lerpCor(entardecer.meio, noite.meio, fatorNoite);
+            const corHoriz = lerpCor(entardecer.horizonte, noite.horizonte, fatorNoite);
+            const corChao = lerpCor(entardecer.chao, noite.chao, fatorNoite);
+
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            grad.addColorStop(0.0, `rgb(${corZenite.join(",")})`);
+            grad.addColorStop(0.32, `rgb(${corMeio.join(",")})`);
+            grad.addColorStop(0.50, `rgb(${corHoriz.join(",")})`);
+            grad.addColorStop(0.62, `rgb(${corChao.join(",")})`);
+            grad.addColorStop(1.0, `rgb(${corChao.join(",")})`);
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, 0, passo, canvas.height);
+          }
+
+          // Brilho do Sol no horizonte Oeste (u = 0.5 -> x = 1024)
+          const solX = canvas.width * 0.5;
+          const solY = canvas.height * 0.455;
+          const glowSol = ctx.createRadialGradient(solX, solY, 12, solX, solY, 260);
+          glowSol.addColorStop(0, "rgba(255, 245, 205, 0.95)");
+          glowSol.addColorStop(0.18, "rgba(255, 190, 105, 0.7)");
+          glowSol.addColorStop(0.55, "rgba(235, 115, 65, 0.22)");
+          glowSol.addColorStop(1, "rgba(235, 115, 65, 0)");
+          ctx.fillStyle = glowSol;
+          ctx.beginPath();
+          ctx.arc(solX, solY, 260, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Estrelas espalhadas na metade noturna e no topo do céu
+          for (let i = 0; i < 650; i++) {
+            const sx = (Math.sin(i * 12.9898) * 0.5 + 0.5) * canvas.width;
+            const sy = (Math.cos(i * 78.233) * 0.5 + 0.5) * (canvas.height * 0.47);
+            const u = sx / canvas.width;
+            const pesoNoite = Math.min(1, Math.max(0, 0.5 + Math.cos(u * Math.PI * 2) * 0.75));
+            const pesoAltura = Math.max(0, 1 - sy / (canvas.height * 0.46));
+            const alpha = Math.min(1, (pesoNoite * 0.9 + pesoAltura * 0.35) * (0.4 + (i % 5) * 0.14));
+
+            if (alpha > 0.18) {
+              ctx.fillStyle = i % 7 === 0 ? "#cfe2ff" : i % 11 === 0 ? "#fff1cc" : "#ffffff";
+              ctx.globalAlpha = alpha;
+              const r = i % 9 === 0 ? 2.1 : 1.15;
+              ctx.beginPath();
+              ctx.arc(sx, sy, r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          // Lua brilhando no lado Leste / Noite (próximo a u = 0.04)
+          const luaX = canvas.width * 0.04;
+          const luaY = canvas.height * 0.25;
+          const glowLua = ctx.createRadialGradient(luaX, luaY, 14, luaX, luaY, 120);
+          glowLua.addColorStop(0, "rgba(235, 244, 255, 0.95)");
+          glowLua.addColorStop(0.28, "rgba(175, 205, 255, 0.35)");
+          glowLua.addColorStop(1, "rgba(120, 160, 255, 0)");
+          ctx.fillStyle = glowLua;
+          ctx.beginPath();
+          ctx.arc(luaX, luaY, 120, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#f4f7ff";
+          ctx.beginPath();
+          ctx.arc(luaX, luaY, 24, 0, Math.PI * 2);
+          ctx.fill();
+
+          this.el.setAttribute("material", {
+            src: canvas.toDataURL("image/png"),
+            shader: "flat",
+            side: "back"
+          });
+        }
+      });
+
+      // Interpola a iluminação global de entardecer (Oeste) para noite (Leste) conforme o jogador caminha
+      AFRAME.registerComponent("transicao-entardecer-noite", {
+        init: function () {
+          this.ultimoFator = -1;
+          this.corAmbDia = new THREE.Color("#e8c8b0");
+          this.corAmbNoite = new THREE.Color("#1d2948");
+          this.corHemiDia = new THREE.Color("#ffd8b5");
+          this.corHemiNoite = new THREE.Color("#2b3b68");
+          this.corSoloDia = new THREE.Color("#54443c");
+          this.corSoloNoite = new THREE.Color("#0e1220");
+          this.corSolDia = new THREE.Color("#ffbc7d");
+          this.corSolNoite = new THREE.Color("#7da6ff");
+          this.tmpCor = new THREE.Color();
+          this.tmpSolo = new THREE.Color();
+        },
+        tick: function () {
+          const cam = document.getElementById("jogador");
+          if (!cam) return;
+
+          // Transição suave entre o meio do parque (x = 24) e a saída do laboratório (x = 58)
+          const x = cam.object3D.position.x;
+          const t = Math.min(1, Math.max(0, (x - 24) / 34));
+          if (Math.abs(t - this.ultimoFator) < 0.005) return;
+          this.ultimoFator = t;
+
+          const luzAmb = document.getElementById("luz-ambiente");
+          const luzHemi = document.getElementById("luz-hemisferio");
+          const luzSol = document.getElementById("luz-sol");
+
+          if (luzAmb && luzAmb.components.light && luzAmb.components.light.light) {
+            this.tmpCor.copy(this.corAmbDia).lerp(this.corAmbNoite, t);
+            luzAmb.components.light.light.color.copy(this.tmpCor);
+            luzAmb.components.light.light.intensity = 0.48 + (0.20 - 0.48) * t;
+          }
+
+          if (luzHemi && luzHemi.components.light && luzHemi.components.light.light) {
+            this.tmpCor.copy(this.corHemiDia).lerp(this.corHemiNoite, t);
+            this.tmpSolo.copy(this.corSoloDia).lerp(this.corSoloNoite, t);
+            luzHemi.components.light.light.color.copy(this.tmpCor);
+            luzHemi.components.light.light.groundColor.copy(this.tmpSolo);
+            luzHemi.components.light.light.intensity = 0.45 + (0.22 - 0.45) * t;
+          }
+
+          if (luzSol && luzSol.components.light && luzSol.components.light.light) {
+            this.tmpCor.copy(this.corSolDia).lerp(this.corSolNoite, t);
+            luzSol.components.light.light.color.copy(this.tmpCor);
+            luzSol.components.light.light.intensity = 1.15 + (0.28 - 1.15) * t;
+          }
+        }
+      });
+
+      // Estado inicial das portas interativas (abertas para passagem livre)
+      window.portaSalaAberta = true;
+      window.portaLabAberta = true;
+
+      // Porta interativa (abre/fecha com clique ou tecla E quando perto)
+      AFRAME.registerComponent("porta-interativa", {
+        schema: {
+          chave: { type: "string", default: "portaSalaAberta" },
+          px: { type: "number", default: 5.0 },
+          pz: { type: "number", default: 0.5 }
+        },
+        init: function () {
+          this.aberta = true;
+          window[this.data.chave] = true;
+          this.anguloAtual = 180;
+          this.anguloAlvo = 180;
+
+          const alternar = () => {
+            const cam = document.getElementById("jogador");
+            // Evita fechar a porta se o jogador estiver bem no meio do vão
+            if (this.aberta && cam) {
+              const p = cam.object3D.position;
+              if (Math.abs(p.x - this.data.px) < 0.55 && Math.abs(p.z - this.data.pz) < 0.78) {
+                return;
+              }
+            }
+            this.aberta = !this.aberta;
+            window[this.data.chave] = this.aberta;
+            this.anguloAlvo = this.aberta ? 180 : 90;
+          };
+
+          this.el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            alternar();
+          });
+
+          this._onKeyDown = (e) => {
+            if (e.key !== "e" && e.key !== "E") return;
+            const cam = document.getElementById("jogador");
+            if (!cam) return;
+            const p = cam.object3D.position;
+            const dist = Math.hypot(p.x - this.data.px, p.z - this.data.pz);
+            if (dist < 2.6) alternar();
+          };
+          window.addEventListener("keydown", this._onKeyDown);
+        },
+        remove: function () {
+          window.removeEventListener("keydown", this._onKeyDown);
+        },
+        tick: function (t, dt) {
+          const delta = Math.min(dt / 1000, 0.05);
+          if (Math.abs(this.anguloAlvo - this.anguloAtual) > 0.1) {
+            this.anguloAtual += (this.anguloAlvo - this.anguloAtual) * Math.min(1, delta * 8);
+            this.el.object3D.rotation.y = THREE.MathUtils.degToRad(this.anguloAtual);
+          }
+        }
+      });
+
+      // Colisão com paredes, portas dinâmicas, obstáculos e física de pulo (Espaço)
+      AFRAME.registerComponent("colisao-jogador", {
+        init: function () {
+          this.raio = 0.34;
+          this.alturaOlhos = 1.6;
+          this.velY = 0;
+          this.noChao = true;
+          this.posAnterior = new THREE.Vector3();
+          this.obstaculosBoxes = [];
+          this.prontoBoxes = false;
+
+          // Caixas estáticas de paredes e limites do mapa [minX, maxX, minZ, maxZ]
+          this.paredes = [
+            // Sala de aula (-5..5, -5..5)
+            [-5.2, 5.2, -5.2, -4.85], // Norte
+            [-5.2, 5.2, 4.85, 5.2], // Sul
+            [-5.2, -4.85, -5.2, 5.2], // Oeste (janelas)
+            [4.85, 5.15, -5.2, -0.22], // Leste norte da porta
+            [4.85, 5.15, 1.22, 5.2], // Leste sul da porta
+
+            // Corredor 1 (5..13, -0.8..1.8)
+            [4.9, 13.1, -0.98, -0.68],
+            [4.9, 13.1, 1.68, 1.98],
+
+            // Perímetro do Parque (13..44, -12.2..13.2)
+            [12.8, 44.2, -12.4, -11.4], // Norte
+            [12.8, 44.2, 12.4, 13.4], // Sul
+            [12.8, 13.5, -12.4, -1.8], // Oeste norte
+            [12.8, 13.5, 2.8, 13.4], // Oeste sul
+            [43.5, 44.2, -12.4, -1.8], // Leste norte
+            [43.5, 44.2, 2.8, 13.4], // Leste sul
+
+            // Corredor 2 (44..52, -0.8..1.8)
+            [43.9, 52.1, -0.98, -0.68],
+            [43.9, 52.1, 1.68, 1.98],
+
+            // Laboratório de Computadores (52..66, -5.5..6.5)
+            [51.85, 52.15, -5.6, -0.22], // Oeste norte
+            [51.85, 52.15, 1.22, 6.6], // Oeste sul
+            [51.8, 66.2, -5.65, -5.35], // Norte
+            [51.8, 66.2, 6.35, 6.65], // Sul
+            [65.85, 66.15, -5.6, 3.68], // Leste norte da porta
+            [65.85, 66.15, 5.12, 6.6], // Leste sul da porta
+
+            // Limites da Rua Noturna (66..84.5, -16..22)
+            [65.8, 85.0, -16.4, -15.8], // Fundo norte
+            [65.8, 85.0, 21.8, 22.4], // Fundo sul
+            [84.2, 85.0, -16.4, 22.4], // Prédios leste
+            [65.8, 66.2, -16.4, -5.5], // Borda oeste norte do lab
+            [65.8, 66.2, 6.5, 22.4] // Borda oeste sul do lab
+          ];
+
+          this._onKeyDown = (e) => {
+            if (e.code === "Space" && this.noChao) {
+              this.velY = 4.6;
+              this.noChao = false;
+            }
+          };
+          window.addEventListener("keydown", this._onKeyDown);
+
+          // Calcula bounding boxes dos obstáculos depois que os componentes terminarem de montar a cena
+          setTimeout(() => this.atualizarObstaculos(), 700);
+        },
+        atualizarObstaculos: function () {
+          this.obstaculosBoxes = [];
+          const els = document.querySelectorAll(".obstaculo");
+          els.forEach((el) => {
+            if (!el.object3D) return;
+            el.object3D.updateMatrixWorld(true);
+            const box = new THREE.Box3().setFromObject(el.object3D);
+            if (!box.isEmpty()) {
+              this.obstaculosBoxes.push([box.min.x, box.max.x, box.min.z, box.max.z]);
+            }
+          });
+          this.prontoBoxes = true;
+        },
+        colideEm: function (x, z) {
+          const r = this.raio;
+
+          // Verifica paredes fixas
+          for (let i = 0; i < this.paredes.length; i++) {
+            const b = this.paredes[i];
+            if (x + r > b[0] && x - r < b[1] && z + r > b[2] && z - r < b[3]) return true;
+          }
+
+          // Porta da sala de aula (fechada bloqueia o vão; aberta bloqueia a folha encostada)
+          const portaSala = window.portaSalaAberta
+            ? [3.58, 4.92, 1.12, 1.24]
+            : [4.84, 5.14, -0.22, 1.22];
+          if (x + r > portaSala[0] && x - r < portaSala[1] && z + r > portaSala[2] && z - r < portaSala[3]) {
+            return true;
+          }
+
+          // Porta do laboratório
+          const portaLab = window.portaLabAberta
+            ? [64.58, 65.92, 5.02, 5.14]
+            : [65.84, 66.14, 3.68, 5.12];
+          if (x + r > portaLab[0] && x - r < portaLab[1] && z + r > portaLab[2] && z - r < portaLab[3]) {
+            return true;
+          }
+
+          // Verifica obstáculos (.obstaculo)
+          for (let i = 0; i < this.obstaculosBoxes.length; i++) {
+            const b = this.obstaculosBoxes[i];
+            if (x + r > b[0] && x - r < b[1] && z + r > b[2] && z - r < b[3]) return true;
+          }
+
+          return false;
+        },
+        remove: function () {
+          window.removeEventListener("keydown", this._onKeyDown);
+        },
+        tick: function (t, dt) {
+          const pos = this.el.object3D.position;
+          const delta = Math.min(dt / 1000, 0.05);
+
+          // Física de pulo
+          if (!this.noChao || pos.y > this.alturaOlhos) {
+            this.velY -= 12.5 * delta;
+            pos.y += this.velY * delta;
+            if (pos.y <= this.alturaOlhos) {
+              pos.y = this.alturaOlhos;
+              this.velY = 0;
+              this.noChao = true;
+            }
+          }
+
+          // Colisão com deslizamento suave nos eixos X e Z
+          if (this.posAnterior.lengthSq() === 0) {
+            this.posAnterior.copy(pos);
+            return;
+          }
+
+          if (this.colideEm(pos.x, pos.z)) {
+            if (!this.colideEm(pos.x, this.posAnterior.z)) {
+              pos.z = this.posAnterior.z;
+            } else if (!this.colideEm(this.posAnterior.x, pos.z)) {
+              pos.x = this.posAnterior.x;
+            } else {
+              pos.x = this.posAnterior.x;
+              pos.z = this.posAnterior.z;
+            }
+          }
+
+          this.posAnterior.copy(pos);
+        }
+      });
+    </script>
+  </head>
+
+  <body>
+    <div id="hud-dica">
+      WASD ou setas • Espaço pula • E ou clique na porta • Clique nas obras e nos personagens
+    </div>
+    <div id="hud-inspecao">
+      Inspecionando item de MDF • Aperte <b>R</b> para virar • Clique no item ou <b>ESC</b> para devolver à mesa
+    </div>
+
+    <a-scene
+      shadow="type: pcfsoft"
+      cursor="rayOrigin: mouse"
+      raycaster="objects: .clicavel"
+      renderer="colorManagement: true; antialias: true"
+    >
+      <!-- Céu dividido: metade entardecer (Oeste) e metade noite estrelada com lua (Leste) -->
+      <a-sky id="ceu-mundo" radius="400" ceu-metade-noite></a-sky>
+
+      <!-- Iluminação que transita suavemente de entardecer (Oeste) para noite (Leste) -->
+      <a-light id="luz-ambiente" type="ambient" color="#e8c8b0" intensity="0.48"></a-light>
+      <a-light
+        id="luz-hemisferio"
+        type="hemisphere"
+        color="#ffd8b5"
+        groundColor="#54443c"
+        intensity="0.45"
+      ></a-light>
+      <a-light
+        id="luz-sol"
+        type="directional"
+        color="#ffbc7d"
+        intensity="1.15"
+        position="-12 7 2"
+        light="castShadow: true; shadowMapWidth: 2048; shadowMapHeight: 2048; shadowCameraLeft: -12; shadowCameraRight: 18; shadowCameraTop: 14; shadowCameraBottom: -14; shadowBias: -0.0006"
+      ></a-light>
+      <a-entity transicao-entardecer-noite></a-entity>
+
+      <!-- Jogador (Câmera + Movimento + Colisão + Pulo na mesma entidade) -->
+      <a-camera
+        id="jogador"
+        position="0 1.6 3.2"
+        wasd-controls="acceleration: 28"
+        look-controls
+        colisao-jogador
+      ></a-camera>
+
+      <!-- ==================== SALA DE AULA (x: -5 a 5, z: -5 a 5) ==================== -->
+      <a-entity id="sala-de-aula">
+        <!-- Piso bege fosco -->
+        <a-box
+          position="0 0 0"
+          width="10.2"
+          height="0.1"
+          depth="10.2"
+          material="color: #e6dac8; roughness: 0.88"
+          shadow="receive: true"
+        ></a-box>
+
+        <!-- Teto cinza-taupe -->
+        <a-box
+          position="0 3.9 0"
+          width="10.2"
+          height="0.2"
+          depth="10.2"
+          material="color: #9e938a; roughness: 0.92"
+        ></a-box>
+
+        <!-- Luminárias quentes do teto -->
+        <a-box
+          position="-2 3.78 0"
+          width="1.6"
+          height="0.06"
+          depth="0.55"
+          material="color: #fff3d6; emissive: #ffd28c; emissiveIntensity: 1"
+        ></a-box>
+        <a-light type="point" color="#ffe0b2" intensity="0.42" distance="11" position="-2 3.4 0"></a-light>
+
+        <a-box
+          position="2 3.78 0"
+          width="1.6"
+          height="0.06"
+          depth="0.55"
+          material="color: #fff3d6; emissive: #ffd28c; emissiveIntensity: 1"
+        ></a-box>
+        <a-light type="point" color="#ffe0b2" intensity="0.42" distance="11" position="2 3.4 0"></a-light>
+
+        <!-- Parede Norte (da Lousa) -->
+        <a-box
+          position="0 1.9 -5"
+          width="10.2"
+          height="3.8"
+          depth="0.24"
+          material="color: #f3e4d7; roughness: 0.9"
+          shadow="receive: true"
+        ></a-box>
+
+        <!-- Parede Sul (traseira) -->
+        <a-box
+          position="0 1.9 5"
+          width="10.2"
+          height="3.8"
+          depth="0.24"
+          material="color: #f3e4d7; roughness: 0.9"
+          shadow="receive: true"
+        ></a-box>
+
+        <!-- Parede Oeste (x = -5) com 2 janelas grandes para a cidade -->
+        <a-box position="-5 0.65 0" width="0.24" height="1.3" depth="10.2" material="color: #f3e4d7; roughness: 0.9" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-5 3.35 0" width="0.24" height="0.9" depth="10.2" material="color: #f3e4d7; roughness: 0.9" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-5 2.1 -4.15" width="0.24" height="1.6" depth="1.9" material="color: #f3e4d7; roughness: 0.9" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-5 2.1 0" width="0.24" height="1.6" depth="1.4" material="color: #f3e4d7; roughness: 0.9" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-5 2.1 4.15" width="0.24" height="1.6" depth="1.9" material="color: #f3e4d7; roughness: 0.9" shadow="cast: true; receive: true"></a-box>
+        <!-- Peitoril de madeira contínuo -->
+        <a-box position="-4.86 1.28 0" width="0.16" height="0.06" depth="9.8" material="color: #9e6b3d; roughness: 0.7"></a-box>
+
+        <!-- Parede Leste (x = 5) com vão da porta aberta entre z = -0.2 e 1.2 -->
+        <a-box position="5 1.9 -2.6" width="0.24" height="3.8" depth="4.8" material="color: #f3e4d7; roughness: 0.9" shadow="receive: true"></a-box>
+        <a-box position="5 1.9 3.1" width="0.24" height="3.8" depth="3.8" material="color: #f3e4d7; roughness: 0.9" shadow="receive: true"></a-box>
+        <a-box position="5 3.1 0.5" width="0.24" height="1.4" depth="1.4" material="color: #f3e4d7; roughness: 0.9" shadow="receive: true"></a-box>
+
+        <!-- Folha da porta interativa + maçaneta dourada -->
+        <a-entity id="porta-sala" position="4.88 1.2 1.18" rotation="0 180 0" porta-interativa>
+          <a-box class="clicavel" position="0.65 0 0" width="1.3" height="2.4" depth="0.08" material="color: #6b4226; roughness: 0.72" shadow="cast: true"></a-box>
+          <a-sphere class="clicavel" position="1.12 -0.1 0.07" radius="0.045" material="color: #e6b84c; metalness: 0.6; roughness: 0.3"></a-sphere>
+          <a-sphere class="clicavel" position="1.12 -0.1 -0.07" radius="0.045" material="color: #e6b84c; metalness: 0.6; roughness: 0.3"></a-sphere>
+        </a-entity>
+
+        <!-- Lousa verde com moldura de madeira e 3 obras interativas -->
+        <a-entity position="0 2.05 -4.84">
+          <a-box width="6.2" height="2.25" depth="0.06" material="color: #7d4e2d; roughness: 0.75"></a-box>
+          <a-box position="0 0 0.035" width="5.96" height="2.02" depth="0.02" material="color: #244a38; roughness: 0.92" shadow="receive: true"></a-box>
+          <!-- Aparador de giz -->
+          <a-box position="0 -1.14 0.09" width="6.2" height="0.06" depth="0.16" material="color: #7d4e2d; roughness: 0.72"></a-box>
+          <a-box position="-0.3 -1.09 0.1" width="0.12" height="0.02" depth="0.02" color="#ffffff"></a-box>
+          <a-box position="0.2 -1.09 0.1" width="0.18" height="0.05" depth="0.06" color="#2d2d2d"></a-box>
+
+          <a-text
+            value="Exposicao de Arte • Clique em uma obra para abrir os detalhes"
+            align="center"
+            color="#e7f2ea"
+            width="5.2"
+            position="0 0.84 0.055"
+          ></a-text>
+
+          <!-- Obra 1 -->
+          <a-entity position="-1.88 -0.06 0.06">
+            <a-box width="1.58" height="1.22" depth="0.03" material="color: #5c3a21; roughness: 0.7"></a-box>
+            <a-plane class="clicavel" obra-interativa="id: obra1" position="0 0 0.02" width="1.44" height="1.08"></a-plane>
+            <a-text value="Horizonte Geometrico" align="center" color="#d9ebe0" width="2.4" position="0 -0.74 0.01"></a-text>
+          </a-entity>
+
+          <!-- Obra 2 -->
+          <a-entity position="0 -0.06 0.06">
+            <a-box width="1.58" height="1.22" depth="0.03" material="color: #5c3a21; roughness: 0.7"></a-box>
+            <a-plane class="clicavel" obra-interativa="id: obra2" position="0 0 0.02" width="1.44" height="1.08"></a-plane>
+            <a-text value="Ecos do Cosmos" align="center" color="#d9ebe0" width="2.4" position="0 -0.74 0.01"></a-text>
+          </a-entity>
+
+          <!-- Obra 3 -->
+          <a-entity position="1.88 -0.06 0.06">
+            <a-box width="1.58" height="1.22" depth="0.03" material="color: #5c3a21; roughness: 0.7"></a-box>
+            <a-plane class="clicavel" obra-interativa="id: obra3" position="0 0 0.02" width="1.44" height="1.08"></a-plane>
+            <a-text value="Sinfonia Botanica" align="center" color="#d9ebe0" width="2.4" position="0 -0.74 0.01"></a-text>
+          </a-entity>
+        </a-entity>
+
+        <!-- Mesa do Professor + Professor sentado -->
+        <a-entity class="obstaculo" position="2.7 0.05 -3.1" rotation="0 -10 0">
+          <a-box position="0 0.42 0" width="1.45" height="0.84" depth="0.72" material="color: #b56c39; roughness: 0.75" shadow="cast: true; receive: true"></a-box>
+          <a-box position="0 0.86 0" width="1.54" height="0.06" depth="0.80" material="color: #f3d27a; roughness: 0.65" shadow="cast: true"></a-box>
+          <!-- Caderno e caneca -->
+          <a-box position="-0.32 0.91 0.08" width="0.32" height="0.03" depth="0.24" color="#ffffff"></a-box>
+          <a-cylinder position="0.42 0.95 0.06" radius="0.045" height="0.11" color="#d94e34"></a-cylinder>
+        </a-entity>
+        <a-entity
+          position="2.75 0.05 -3.72"
+          rotation="0 -10 0"
+          pessoa-sentada="pele: #f0c4a0; cabelo: #d4d4d8; camisa: #f8fafc; calca: #334155; oculos: true; mangaLonga: true"
+        ></a-entity>
+
+        <!-- Aluno branco (azul) + Carteira + Desenhos e lápis na mesa -->
+        <a-entity class="obstaculo" position="-2.25 0.05 0.7" rotation="0 90 0" carteira-escolar desenhos-mesa></a-entity>
+        <a-entity
+          position="-2.25 0.05 0.7"
+          rotation="0 90 0"
+          pessoa-sentada="pele: #f2c9a5; cabelo: #2b1a10; cacheado: true; camisa: #3b82c4; calca: #274c77; mangaLonga: true"
+        ></a-entity>
+
+        <!-- Aluno negro (amarelo) sentado virado para o aluno de azul, olhando para a lixeira e arremessando papel -->
+        <a-entity class="obstaculo" position="-0.65 0.05 0.7" rotation="0 -90 0" carteira-escolar>
+          <!-- Bolinhas extras de papel na mesa -->
+          <a-dodecahedron position="0.14 0.79 0.48" radius="0.032" color="#f5f3ee"></a-dodecahedron>
+          <a-dodecahedron position="-0.08 0.79 0.56" radius="0.028" color="#f5f3ee"></a-dodecahedron>
+        </a-entity>
+        <a-entity
+          position="-0.65 0.05 0.7"
+          rotation="0 -90 0"
+          pessoa-sentada="pele: #5c3a28; cabelo: #1c1816; camisa: #d99b1e; calca: #1f2937; arremessando: true; olharCabeca: 4 -54 0"
+        ></a-entity>
+        <a-entity arremesso-papel></a-entity>
+
+        <!-- Carteiras extras na sala -->
+        <a-entity class="obstaculo" position="-3.4 0.05 -1.8" rotation="0 0 0" carteira-escolar></a-entity>
+        <a-entity class="obstaculo" position="3.2 0.05 2.4" rotation="0 -90 0" carteira-escolar></a-entity>
+
+        <!-- Lixeira no canto esquerdo (aparência cônica corrigida e hitbox justa apenas no cesto) -->
+        <a-entity id="lixeira-sala" position="-4.42 0.05 -4.42">
+          <a-entity class="obstaculo">
+            <a-cone
+              position="0 0.22 0"
+              open-ended="true"
+              radius-bottom="0.155"
+              radius-top="0.21"
+              height="0.44"
+              material="color: #2b333d; side: double; roughness: 0.65"
+              shadow="cast: true; receive: true"
+            ></a-cone>
+            <a-cylinder position="0 0.015 0" radius="0.155" height="0.03" material="color: #1e242b"></a-cylinder>
+            <a-torus
+              position="0 0.44 0"
+              rotation="90 0 0"
+              radius="0.21"
+              radius-tubular="0.014"
+              material="color: #1d232a; roughness: 0.5"
+            ></a-torus>
+            <!-- Bolinhas dentro do cesto -->
+            <a-dodecahedron position="0.04 0.14 -0.02" radius="0.038" color="#f4f2ec"></a-dodecahedron>
+            <a-dodecahedron position="-0.05 0.18 0.04" radius="0.034" color="#ece9e1"></a-dodecahedron>
+            <a-dodecahedron position="0.01 0.24 0.01" radius="0.035" color="#f7f5f0"></a-dodecahedron>
+          </a-entity>
+          <!-- Bolinhas caídas fora do cesto (sem colisão para não aumentar a hitbox) -->
+          <a-dodecahedron position="0.28 0.035 0.18" radius="0.032" color="#f5f3ed"></a-dodecahedron>
+          <a-dodecahedron position="0.18 0.035 0.31" radius="0.029" color="#ece9e1"></a-dodecahedron>
+        </a-entity>
+
+        <!-- Ventilador de parede na parede direita com mochila vermelha pendurada -->
+        <a-entity position="4.85 2.55 -2.5" ventilador-mochila></a-entity>
+      </a-entity>
+
+      <!-- ==================== CORREDOR 1 (Sala -> Parque, x: 5 a 13) ==================== -->
+      <a-entity id="corredor-parque">
+        <a-box position="9 0 0.5" width="8.2" height="0.1" depth="2.6" material="color: #cfd8e3; roughness: 0.7" shadow="receive: true"></a-box>
+        <a-box position="9 3.25 0.5" width="8.2" height="0.16" depth="2.6" material="color: #cfd8e3; roughness: 0.85"></a-box>
+        <a-box position="9 1.62 -0.8" width="8.0" height="3.2" depth="0.18" material="color: #dce4ee; roughness: 0.85"></a-box>
+        <a-box position="9 1.62 1.8" width="8.0" height="3.2" depth="0.18" material="color: #dce4ee; roughness: 0.85"></a-box>
+        <a-light type="point" color="#b8d8ff" intensity="0.48" distance="11" position="7.5 2.8 0.5"></a-light>
+        <a-light type="point" color="#d4e7ff" intensity="0.45" distance="10" position="11.5 2.8 0.5"></a-light>
+      </a-entity>
+
+      <!-- ==================== CIDADE EXTERNA ==================== -->
+      <a-entity cidade-externa></a-entity>
+
+      <!-- ==================== PARQUE EXTERNO ==================== -->
+      <a-entity parque-externo></a-entity>
+      <a-entity fauna-parque></a-entity>
+      <!-- 2 Obras penduradas nos postes do parque (clicáveis) -->
+      <!-- Obra 4 no poste (22, 2.3) virada para o norte/centro -->
+      <a-entity position="22 2.0 2.15" rotation="0 180 0">
+        <a-box position="0 0.62 -0.05" width="1.65" height="0.06" depth="0.06" color="#282c34"></a-box>
+        <a-box width="1.56" height="1.18" depth="0.05" material="color: #5c3a21; roughness: 0.72" shadow="cast: true"></a-box>
+        <a-plane class="clicavel" obra-interativa="id: obra4" position="0 0 0.032" width="1.42" height="1.04"></a-plane>
+      </a-entity>
+
+      <!-- Obra 5 no poste (28, -1.3) virada para o sul/centro -->
+      <a-entity position="28 2.0 -1.15" rotation="0 0 0">
+        <a-box position="0 0.62 -0.05" width="1.65" height="0.06" depth="0.06" color="#282c34"></a-box>
+        <a-box width="1.56" height="1.18" depth="0.05" material="color: #36495e; roughness: 0.72" shadow="cast: true"></a-box>
+        <a-plane class="clicavel" obra-interativa="id: obra5" position="0 0 0.032" width="1.42" height="1.04"></a-plane>
+      </a-entity>
+
+      <!-- Grupinho de 6 pessoas no parque (3 olhando para Obra 4 e 3 olhando para Obra 5) -->
+      <!-- Grupo 1 (admirando Obra 4 em 22, 2.15) -->
+      <a-entity class="obstaculo" position="21.0 0.05 0.1" rotation="0 28 0" pessoa-em-pe="pele: #f0c29e; cabelo: #3a2314; camisa: #e05a47; calca: #2c3e50; altura: 0.98"></a-entity>
+      <a-entity class="obstaculo" position="22.0 0.05 -0.2" rotation="0 0 0" pessoa-em-pe="pele: #6e422b; cabelo: #171515; camisa: #2d9c6c; calca: #1f2937; altura: 1.04"></a-entity>
+      <a-entity class="obstaculo" position="23.0 0.05 0.15" rotation="0 -26 0" pessoa-em-pe="pele: #d9a177; cabelo: #5c3c24; camisa: #5271c4; calca: #334155; altura: 0.96"></a-entity>
+
+      <!-- Grupo 2 (admirando Obra 5 em 28, -1.15) -->
+      <a-entity class="obstaculo" position="27.0 0.05 0.9" rotation="0 152 0" pessoa-em-pe="pele: #f2c8a4; cabelo: #b57b3c; camisa: #8b5cf6; calca: #1e293b; altura: 1.0"></a-entity>
+      <a-entity class="obstaculo" position="28.0 0.05 1.2" rotation="0 180 0" pessoa-em-pe="pele: #8c5a3c; cabelo: #1c1917; camisa: #e59835; calca: #273444; altura: 1.03"></a-entity>
+      <a-entity class="obstaculo" position="29.0 0.05 0.85" rotation="0 -150 0" pessoa-em-pe="pele: #e8ba96; cabelo: #292524; camisa: #0ea5e9; calca: #1f2937; altura: 0.97"></a-entity>
+
+      <!-- 2 Templates de obras em totens expositores na frente da entrada do laboratório -->
+      <!-- Obra 6 (lado esquerdo da entrada do laboratório) -->
+      <a-entity position="42.8 0.05 -1.65" rotation="0 -72 0">
+        <a-box class="obstaculo" position="0 0.14 0" width="1.78" height="0.28" depth="0.46" material="color: #1e293b; roughness: 0.55" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-0.82 1.2 0" width="0.08" height="2.2" depth="0.08" material="color: #334155; metalness: 0.4; roughness: 0.4" shadow="cast: true"></a-box>
+        <a-box position="0.82 1.2 0" width="0.08" height="2.2" depth="0.08" material="color: #334155; metalness: 0.4; roughness: 0.4" shadow="cast: true"></a-box>
+        <a-box position="0 2.32 0" width="1.76" height="0.08" depth="0.14" material="color: #1e293b; roughness: 0.5"></a-box>
+        <a-box position="0 2.26 0.06" width="1.35" height="0.03" depth="0.04" material="color: #bae6fd; emissive: #38bdf8; emissiveIntensity: 0.95"></a-box>
+        <a-box position="0 1.56 0" width="1.62" height="1.22" depth="0.06" material="color: #0f172a; roughness: 0.5" shadow="cast: true"></a-box>
+        <a-plane class="clicavel" obra-interativa="id: obra6" position="0 1.56 0.035" width="1.46" height="1.08"></a-plane>
+      </a-entity>
+
+      <!-- Obra 7 (lado direito da entrada do laboratório) -->
+      <a-entity position="42.8 0.05 2.65" rotation="0 -108 0">
+        <a-box class="obstaculo" position="0 0.14 0" width="1.78" height="0.28" depth="0.46" material="color: #1e293b; roughness: 0.55" shadow="cast: true; receive: true"></a-box>
+        <a-box position="-0.82 1.2 0" width="0.08" height="2.2" depth="0.08" material="color: #334155; metalness: 0.4; roughness: 0.4" shadow="cast: true"></a-box>
+        <a-box position="0.82 1.2 0" width="0.08" height="2.2" depth="0.08" material="color: #334155; metalness: 0.4; roughness: 0.4" shadow="cast: true"></a-box>
+        <a-box position="0 2.32 0" width="1.76" height="0.08" depth="0.14" material="color: #1e293b; roughness: 0.5"></a-box>
+        <a-box position="0 2.26 0.06" width="1.35" height="0.03" depth="0.04" material="color: #c7d2fe; emissive: #818cf8; emissiveIntensity: 0.95"></a-box>
+        <a-box position="0 1.56 0" width="1.62" height="1.22" depth="0.06" material="color: #0f172a; roughness: 0.5" shadow="cast: true"></a-box>
+        <a-plane class="clicavel" obra-interativa="id: obra7" position="0 1.56 0.035" width="1.46" height="1.08"></a-plane>
+      </a-entity>
+
+      <!-- ==================== CORREDOR 2 + LABORATÓRIO DE COMPUTADORES ==================== -->
+      <a-entity laboratorio-computadores></a-entity>
+      <!-- 5 Peças de MDF gravadas a laser espalhadas nas mesas do laboratório (clicáveis) -->
+      <a-entity id="item-mdf-1" chaveiro-mdf="tipo: mdf1; pos: 54.26 0.825 2.36; rotY: 72"></a-entity>
+      <a-entity id="item-mdf-2" chaveiro-mdf="tipo: mdf2; pos: 54.16 0.825 -1.36; rotY: 112"></a-entity>
+      <a-entity id="item-mdf-3" chaveiro-mdf="tipo: mdf3; pos: 56.76 0.825 2.36; rotY: 85"></a-entity>
+      <a-entity id="item-mdf-4" chaveiro-mdf="tipo: mdf4; pos: 56.66 0.825 -1.36; rotY: 98"></a-entity>
+      <a-entity id="item-mdf-5" chaveiro-mdf="tipo: mdf5; pos: 59.26 0.825 2.36; rotY: 64"></a-entity>
+
+      <!-- ==================== RUA NOTURNA + VAN DE CACHORRO-QUENTE ==================== -->
+      <a-entity rua-noturna-hotdog></a-entity>
+      <!-- Chaveiro 3D de espinha de peixe azul translúcido sobre a mesinha bistrô perto da van -->
+      <a-entity id="item-chaveiro-peixe" chaveiro-peixe="pos: 68.5 1.142 1.6; rotY: 35"></a-entity>
+    </a-scene>
+
+    <!-- Overlay lateral direito para explicação das peças de MDF -->
+    <div id="mdf-overlay">
+      <span class="mdf-tag" id="mdf-tag"></span>
+      <h3 id="mdf-titulo"></h3>
+      <p id="mdf-desc"></p>
+      <div class="mdf-acoes">
+        <button class="btn-mdf btn-mdf-virar" onclick="virarPecaMdfAtiva()">Virar peça (R)</button>
+        <button class="btn-mdf btn-mdf-fechar" onclick="devolverPecaMdfAtiva()">Devolver à mesa</button>
+      </div>
+    </div>
+
+    <!-- Modal das Obras -->
+    <div id="obra-overlay" onclick="if(event.target === this) fecharOverlay()">
+      <div class="overlay-card">
+        <div class="overlay-img-wrap">
+          <img id="overlay-img" src="" alt="" />
+        </div>
+        <div class="overlay-info">
+          <span class="overlay-tag" id="overlay-tag"></span>
+          <h2 id="overlay-titulo"></h2>
+          <p class="overlay-autor" id="overlay-autor"></p>
+          <p class="overlay-desc" id="overlay-desc"></p>
+          <button class="btn-fechar" onclick="fecharOverlay()">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
