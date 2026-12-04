@@ -264,7 +264,7 @@
     </style>
 
     <script>
-      // Catálogo das obras (3 na lousa da sala + 2 nos postes do parque)
+      // Catálogo das obras (3 na lousa da sala + 2 nos postes do parque + 2 no laboratório)
       const OBRAS = {
         obra1: {
           titulo: "Horizonte Geométrico",
@@ -272,6 +272,8 @@
           tecnica: "Acrílica sobre tela • 120 × 90 cm",
           descricao:
             "Composição inspirada no neoplasticismo e na escola Bauhaus. O equilíbrio entre blocos de cores primárias e linhas ortogonais cria uma tensão rítmica que remete à arquitetura modernista.",
+          // obra1 - https://drive.google.com/file/d/1Ov8ASb45PqYPAGvuocVB5aPZsTT8f4pD/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1Ov8ASb45PqYPAGvuocVB5aPZsTT8f4pD",
           gerador: "bauhaus"
         },
         obra2: {
@@ -280,6 +282,8 @@
           tecnica: "Arte generativa e pigmento mineral • 120 × 90 cm",
           descricao:
             "Uma exploração visual sobre gravidade, órbitas e silêncio espacial. Camadas translúcidas de índigo profundo contrastam com traços dourados que sugerem trajetórias celestes.",
+          // obra2 - https://drive.google.com/file/d/1DB_vM9KvHdJyjHRyZCOr8qFY8YE6BLuJ/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1DB_vM9KvHdJyjHRyZCOr8qFY8YE6BLuJ",
           gerador: "cosmos"
         },
         obra3: {
@@ -288,6 +292,8 @@
           tecnica: "Técnica mista sobre linho • 120 × 90 cm",
           descricao:
             "Formas orgânicas em tons terrosos e verde-sálvia dialogam em um espaço minimalista, evocando a calma e a imperfeição natural das paisagens tropicais ao entardecer.",
+          // obra3 - https://drive.google.com/file/d/1TmrZOZBOr42lNXduna6Wx7OCA051wv2Q/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1TmrZOZBOr42lNXduna6Wx7OCA051wv2Q",
           gerador: "botanica"
         },
         obra4: {
@@ -296,8 +302,8 @@
           tecnica: "Exposição ao ar livre • Parque",
           descricao:
             "Obra exposta no parque. Preencha o campo imgUrl em OBRAS.obra4 com o link ou caminho da imagem que você deseja exibir aqui.",
-          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra4.jpg" ou URL completa):
-          imgUrl: "",
+          // obra4 - https://drive.google.com/file/d/1tbRFepFNdmPX_XXl9GrIdcZODAR2KucP/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1tbRFepFNdmPX_XXl9GrIdcZODAR2KucP",
           gerador: "parque1"
         },
         obra5: {
@@ -306,8 +312,8 @@
           tecnica: "Exposição ao ar livre • Parque",
           descricao:
             "Segunda obra exposta no parque. Preencha o campo imgUrl em OBRAS.obra5 com o link ou caminho da imagem que você deseja exibir aqui.",
-          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra5.jpg" ou URL completa):
-          imgUrl: "",
+          // obra5 - https://drive.google.com/file/d/1jwHmSk9jtVwfyNlkXO1AiJiXSji3ZItV/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1jwHmSk9jtVwfyNlkXO1AiJiXSji3ZItV",
           gerador: "parque2"
         },
         obra6: {
@@ -316,8 +322,8 @@
           tecnica: "Exposição • Entrada do Laboratório",
           descricao:
             "Obra exposta na frente do laboratório de computadores. Preencha o campo imgUrl em OBRAS.obra6 com o link ou caminho da imagem que você deseja exibir aqui.",
-          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra6.jpg" ou URL completa):
-          imgUrl: "",
+          // obra6 - https://drive.google.com/file/d/1mzPwuceyCUGtmGVbAawdrF6HfJ9EB5uE/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1mzPwuceyCUGtmGVbAawdrF6HfJ9EB5uE",
           gerador: "lab1"
         },
         obra7: {
@@ -326,8 +332,28 @@
           tecnica: "Exposição • Entrada do Laboratório",
           descricao:
             "Segunda obra exposta na frente do laboratório de computadores. Preencha o campo imgUrl em OBRAS.obra7 com o link ou caminho da imagem que você deseja exibir aqui.",
-          // ADICIONE SUA IMAGEM AQUI (ex: "imagens/obra7.jpg" ou URL completa):
-          imgUrl: "",
+          // obra7 - https://drive.google.com/file/d/1IdGtgp7MF5baM0OTjI3sXrdn7U47yO7R/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1IdGtgp7MF5baM0OTjI3sXrdn7U47yO7R",
+          gerador: "lab2"
+        },
+        obra8: {
+          titulo: "Obra do Computador I",
+          autor: "Artista a definir",
+          tecnica: "Exposição Digital • Laboratório",
+          descricao:
+            "Obra exposta na tela de um dos computadores do laboratório. Edite os dados em OBRAS.obra8.",
+          // obra8 - https://drive.google.com/file/d/1JWzz-UaILI9IWKfqjGkWoeFvNdH6mH8_/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1JWzz-UaILI9IWKfqjGkWoeFvNdH6mH8_",
+          gerador: "lab1"
+        },
+        obra9: {
+          titulo: "Obra do Computador II",
+          autor: "Artista a definir",
+          tecnica: "Exposição Digital • Laboratório",
+          descricao:
+            "Segunda obra exposta na tela de um dos computadores do laboratório. Edite os dados em OBRAS.obra9.",
+          // obra9 - https://drive.google.com/file/d/1MazhKMk-DqcSTc2ULx4sltULKgk8v4hf/view?usp=sharing
+          imgUrl: "https://lh3.googleusercontent.com/d/1MazhKMk-DqcSTc2ULx4sltULKgk8v4hf",
           gerador: "lab2"
         }
       };
@@ -2855,11 +2881,25 @@
               tela.setAttribute("position", `${mx} 1.08 -0.118`);
               tela.setAttribute("width", "0.51");
               tela.setAttribute("height", "0.31");
-              tela.setAttribute("material", {
-                src: telasPC[(seed + i) % 3],
-                emissive: "#ffffff",
-                emissiveIntensity: 0.28
-              });
+
+              // Define obra8 e obra9 em 2 computadores que possuem pessoas usando (próximos ao corredor central)
+              const obraTela =
+                x === 56.9 && z === -2.9 && i === 2
+                  ? "obra8"
+                  : x === 59.4 && z === 3.9 && i === 0
+                    ? "obra9"
+                    : null;
+
+              if (obraTela) {
+                tela.setAttribute("class", "clicavel");
+                tela.setAttribute("obra-interativa", `id: ${obraTela}`);
+              } else {
+                tela.setAttribute("material", {
+                  src: telasPC[(seed + i) % 3],
+                  emissive: "#ffffff",
+                  emissiveIntensity: 0.28
+                });
+              }
               mesa.appendChild(tela);
 
               // Gabinete torre ao lado do monitor com botão circular no canto superior esquerdo
@@ -4152,7 +4192,7 @@
     <div id="obra-overlay" onclick="if(event.target === this) fecharOverlay()">
       <div class="overlay-card">
         <div class="overlay-img-wrap">
-          <img id="overlay-img" src="" alt="" />
+          <img id="overlay-img" src="" alt="" referrerpolicy="no-referrer" />
         </div>
         <div class="overlay-info">
           <span class="overlay-tag" id="overlay-tag"></span>
